@@ -13,6 +13,28 @@ The 9.1 release source contains the TIFF Deflate length check for CVE-2026-70631
 
 The FFmpeg CLI keeps only file and pipe protocols. Its enabled demuxers exclude playlists and network-based input. The application remains responsible for safe input paths, time and resource bounds and safe process invocation. Run all release checks against the files that will actually be distributed.
 
+### CVE-2026-137076
+
+The pinned FFmpeg 9.1 source retains the decoder frame pool across
+`avcodec_flush_buffers()`. The affected common libavcodec buffer path is
+compiled into the distribution used for enabled decoders, including H.264
+and HEVC. A caller that reuses a decoder context across users can expose
+previously decoded frame data. The reviewed CasaMemo HEIC decoder, video
+frame extractor and FFprobe metadata reader each launch a separate process
+per media operation. This substantially mitigates cross-user context reuse
+for those call sites. Other consumers of the distributed code may reuse a
+decoder context and remain exposed.
+
+On 2026-11-28, the published FFmpeg `master` (`67240ca4`) and
+`release/9.1` (`47b92841`) refs still contained the affected path. FFmpeg 9.1
+remained the latest 9.1 release, and the proposed fix could not be verified
+as accepted. The distributed FFmpeg code remains affected by this CVE.
+Owner security acceptance remains open until a verified upstream fix is
+available or the owner explicitly accepts the residual risk.
+[VulnCheck advisory](https://www.vulncheck.com/advisories/ffmpeg-through-9.1-information-disclosure-via-frame-buffer-pool-reuse),
+[upstream proposal](https://code.ffmpeg.org/FFmpeg/FFmpeg/pulls/26211),
+[upstream releases](https://ffmpeg.org/download.html#releases).
+
 ## Windows FFmpeg and FFprobe redistribution
 
 The native build checks MSYS2 GCC 16.2.0-7, MinGW-w64 CRT and winpthreads
@@ -28,8 +50,11 @@ The [GCC Runtime Library Exception](https://www.gnu.org/licenses/gcc-exception-3
 applies to files that carry the exception and to eligible compilation processes.
 The [MinGW-w64 CRT package](https://packages.msys2.org/base/mingw-w64-crt) lists
 ZPL-2.1. The [winpthreads notice](https://github.com/mingw-w64/mingw-w64/blob/master/mingw-w64-libraries/winpthreads/COPYING)
-contains the required copyright and permission notices. The archive carries
-these notices with the GCC and MinGW-w64 texts and build metadata. The source
+contains the required copyright and permission notices. Both Windows runtime
+archives carry the CRT package's ZPL 2.1, MinGW-w64 and MinGW-w64 runtime texts
+with the GCC and winpthreads notices. The source companion retains the same
+notice bytes. Artifact verification checks the CRT texts against the
+digests recorded for the pinned MSYS2 source package. The source
 pin for the default manifest retains its public-domain generator. Windows
 binary uploads and finalization remain blocked under the ExifTool gate below.
 

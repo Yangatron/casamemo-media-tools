@@ -5,7 +5,10 @@
     "url": "https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz",
     "sha256": "1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433",
     "directory": "ffmpeg-9.1",
-    "notices": ["COPYING.LGPLv2.1", "LICENSE.md", "CREDITS"]
+    "notices": ["COPYING.LGPLv2.1", "LICENSE.md", "CREDITS"],
+    "patches": {
+      "patches/ffmpeg-9.1-raw-zero-seek.patch": "d40991e9262fbfb50f9b5caabcd8621aad838539844fdb25958387949b6f3912"
+    }
   },
   "libwebp": {
     "version": "1.6.0",
@@ -151,7 +154,12 @@
     "version": "14.0.0.r598.ge3d18511f-1",
     "file": "mingw-w64-crt-14.0.0.r598.ge3d18511f-1.src.tar.zst",
     "url": "https://mirror.msys2.org/mingw/sources/mingw-w64-crt-14.0.0.r598.ge3d18511f-1.src.tar.zst",
-    "sha256": "a6df84c851473c2b293f36a8864b52980a5d875b1c7e2fbfb01dece3f400256a"
+    "sha256": "a6df84c851473c2b293f36a8864b52980a5d875b1c7e2fbfb01dece3f400256a",
+    "noticeSha256": {
+      "COPYING.MinGW-w64-CRT-ZPL-2.1.txt": "99a69660981156c21336fdb5661f89341b013c94e4bf9e1c7467b4745718397f",
+      "COPYING.MinGW-w64.txt": "f38e6194bd3bfa1b654f118e5acefe0aead437bbe669eee43957ccc65a7127f1",
+      "COPYING.MinGW-w64-runtime.txt": "1db8da07b436c68833c0673ffee3d9fcb2526047f3820b81661865dfedc79a1f"
+    }
   },
   "msys2-winpthreads": {
     "version": "14.0.0.r598.ge3d18511f-1",

@@ -38,12 +38,14 @@ patch --batch --dry-run --reverse --fuzz=0 -p1 -i "$fix"
 # The runtime's perl -V reports this identity. The native linker uses each
 # output's name when given a map directory. MakeMaker retains the directory.
 [[ $(grep -Fxc 'static const char * const local_patches[] = {' patchlevel.h) == 1 ]]
+sed -i '1i\/* Modified by CasaMemo on 2026-11-28 to identify the patched Windows Perl build. */' patchlevel.h
 sed -i '/^static const char \* const local_patches\[\] = {/{
     n
     a\        ,"CasaMemo MSYS2 UCRT64 r1 (CVE-2026-15534)"
 }' patchlevel.h
 [[ $(grep -Ec '^LINK_FLAGS[[:space:]]*= \$\(LINK_DBG\) -L' win32/GNUmakefile) == 1 ]]
 map_dir=$(cygpath -m "$maps")
+sed -i '1i\# Modified by CasaMemo on 2026-11-28 to emit native linker maps.' win32/GNUmakefile
 sed -i "/^LINK_FLAGS[[:space:]]*= \$(LINK_DBG) -L/s|\$| -Wl,-Map=$map_dir|" win32/GNUmakefile
 
 build

@@ -15,6 +15,10 @@ SOURCE_PACKAGES = {
     "winpthreads": "msys2-winpthreads", "libwinpthread": "msys2-winpthreads",
     "windows-default-manifest": "msys2-default-manifest",
 }
+WINDOWS_NOTICES = (
+    "COPYING.RUNTIME", "COPYING3", "COPYING.winpthreads",
+    *SOURCES["msys2-crt"]["noticeSha256"],
+)
 
 
 def command(*arguments):

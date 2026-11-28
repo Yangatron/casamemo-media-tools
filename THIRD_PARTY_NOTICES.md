@@ -14,8 +14,20 @@ MIT applies to the independently authored repository material. Upstream programs
 | ExifTool geolocation database | Bundled with 13.64 | Based on the [GeoNames gazetteer data](https://www.geonames.org/export/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Phil Harvey filters and reformats the data for ExifTool. CasaMemo redistributes the resulting `Geolocation.dat` unmodified. [ExifTool database documentation](https://exiftool.org/geolocation.html). |
 | CasaMemo native Perl runtime | 5.44.0, UCRT64 r1 | Perl 5.44.0 under its Artistic License or GPL terms. The source companion retains the exact MSYS2 5.44.0-3 recipe, Perl archive and ordered security patches. The Windows ExifTool ZIP carries embedded bzip2 1.0.8 and supplemental notices at `licenses/perl/Third-Party.txt`. |
 | Windows Perl XS modules | IO::Compress::Brotli 0.023, Win32::FindFile 0.15, Win32::API 0.84, Compress::Raw::Zlib 2.222 | Perl terms. Brotli 1.2.1 uses the MIT License and zlib 1.4 uses the zlib licence. The package carries the module and embedded component notices. |
-| MSYS2 Windows runtime objects in FFmpeg and FFprobe | GCC 16.2.0-7, MinGW-w64 14.0.0.r598.ge3d18511f-1, default manifest 20260815-1 | GCC Runtime Library Exception where applicable, MinGW-w64 CRT terms, winpthreads copyright and permission notices, and public domain default manifest. The source companion includes the pinned MSYS2 source packages and linker object inventory. |
+| MSYS2 Windows runtime objects in FFmpeg and FFprobe | GCC 16.2.0-7, MinGW-w64 14.0.0.r598.ge3d18511f-1, default manifest 20260815-1 | GCC Runtime Library Exception where applicable, MinGW-w64 CRT terms including ZPL 2.1, winpthreads copyright and permission notices, and public domain default manifest. The source companion includes the pinned MSYS2 source packages and linker object inventory. |
 | MSYS2 GCC DLLs in Windows ExifTool | 16.2.0-7 | Separately shipped `libgcc_s_seh-1.dll` and `libstdc++-6.dll` retain their GPLv3 terms and GCC Runtime Library Exception. The source companion retains their matching MSYS2 recipe and sources. The exception covers eligible compiled combinations with independent modules. [FSF exception guidance](https://www.gnu.org/licenses/gcc-exception-3.1-faq.html). |
 | MSYS2 MinGW-w64 CRT and winpthreads in Windows ExifTool | 14.0.0.r598.ge3d18511f-1 | The runtime and source companion include the MinGW-w64 CRT and winpthreads notices. The Windows archive includes the pinned `libwinpthread-1.dll`. |
+
+Both Windows runtime ZIPs include the CRT package's original
+`COPYING` (packaged as `COPYING.MinGW-w64-CRT-ZPL-2.1.txt`),
+`COPYING.MinGW-w64.txt` and `COPYING.MinGW-w64-runtime.txt`. The source
+lock records the hashes of these texts from the pinned CRT source.
+
+CasaMemo first made the raw zero-seek change to FFmpeg's `fftools/ffmpeg_demux.c`
+on 2026-11-28. The patch marks the changed file and is pinned in the source
+lock. The Windows build recipe also dates its edits to Perl's `patchlevel.h`,
+`win32/GNUmakefile` and generated configuration files when they are changed,
+and to `Brotli.xs` and `FindFile.xs`. The recipe retains the upstream notices
+and records how each local change is applied.
 
 The FFmpeg build links its source-built libraries statically. Distribute the matching source asset alongside each runtime, with any patches and the exact build instructions. Preserve recipients' rights to modify, relink or rebuild as applicable, and review CasaMemo distribution terms for compatibility. Retain immutable corresponding source for each public runtime revision. The owner must assess codec patents and licence terms before release.

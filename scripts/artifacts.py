@@ -19,7 +19,7 @@ from windows_exiftool import (
     required_local_archives,
 )
 from windows_perl import PERL_ABI, PERL_BUILD_INPUTS, PERL_DLL, PERL_IDENTITY, PERL_PATCHES
-from windows_runtime import SOURCE_PACKAGES
+from windows_runtime import SOURCE_PACKAGES, WINDOWS_NOTICES
 
 PLATFORMS = ("macos-arm64", "macos-x64", "windows-x64")
 ZIP_DATE = (1980, 1, 1, 0, 0, 0)
@@ -36,7 +36,7 @@ RECIPE_PATHS = (
     "LICENSE", "README.md", "THIRD_PARTY_NOTICES.md", "docs/RELEASING.md",
     "docs/SECURITY.md", "licenses/ExifTool-Artistic.txt",
     "licenses/Perl-Third-Party.txt", "sources.json",
-    "patches/ffmpeg-9.1-raw-zero-seek.patch",
+    *SOURCES["ffmpeg"]["patches"],
     "scripts/artifacts.py", "scripts/build.sh", "scripts/build-windows-perl.sh",
     "scripts/inputs.py", "scripts/macos-build-tools.txt",
     "scripts/windows-brotli-Makefile.PL", "scripts/windows-exiftool-launcher.c",
@@ -49,9 +49,6 @@ RECIPE_PATHS = (
     "tests/fixtures/profiled.heic",
 )
 BUILD_RECORDS = ("config.h", "config_components.h", "toolchain.txt")
-WINDOWS_NOTICES = (
-    "COPYING.RUNTIME", "COPYING3", "COPYING.MinGW-w64-runtime.txt", "COPYING.winpthreads",
-)
 WINDOWS_COMPANION_SOURCES = (*dict.fromkeys(SOURCE_PACKAGES.values()), "msys2-perl",
                              "msys2-perl-win32-api", "msys2-mingw-recipes-license", *PERL_PATCHES)
 EXIFTOOL_RECORDS = NOTICE_FILES | {RUNTIME_BUILD} | EXIFTOOL_PACKAGE_NOTICES.keys()
@@ -432,6 +429,18 @@ def verify_windows_exiftool(path, sources):
                 raise ValueError(f"Windows ExifTool notice differs from the packaged recipe: {name}")
 
 
+def verify_recipe_inputs(archive, windows):
+    for name, expected in SOURCES["ffmpeg"]["patches"].items():
+        if hashlib.sha256(archive.read(f"recipe/{name}")).hexdigest() != expected:
+            raise ValueError(f"FFmpeg patch differs from the source lock: {name}")
+    if windows:
+        for name, expected in SOURCES["msys2-crt"]["noticeSha256"].items():
+            for directory in ("build/windows-notices", "licenses/msys2"):
+                member = f"{directory}/{name}"
+                if hashlib.sha256(archive.read(member)).hexdigest() != expected:
+                    raise ValueError(f"MSYS2 CRT notice differs from the source lock: {member}")
+
+
 def verify(directory):
     data = json.loads((directory / "artifacts.json").read_text(encoding="utf-8"))
     platform, revision = data["platform"], data["revision"]
@@ -494,6 +503,7 @@ def verify(directory):
                     digest.update(chunk)
                 if digest.hexdigest() != item["sha256"]:
                     raise ValueError(f"Corresponding source mismatch: {name}")
+        verify_recipe_inputs(source_archive_zip, windows)
         if windows:
             verify_windows_exiftool(directory / exiftool, source_archive_zip)
     if not windows:

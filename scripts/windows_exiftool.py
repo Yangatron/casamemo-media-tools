@@ -15,7 +15,7 @@ from windows_perl import (
     PERL_ABI, PERL_DLL, PERL_IDENTITY, PERL_PATCHES, PERL_RUNTIME_PACKAGES,
     compile_perl, msys_path, msys_tool, stage_perl, stage_recipe, stage_runtime_dlls, ucrt_prefix,
 )
-from windows_runtime import SOURCE_PACKAGES, check_packages, linked_objects
+from windows_runtime import SOURCE_PACKAGES, WINDOWS_NOTICES, check_packages, linked_objects
 
 XS_SOURCES = ("perl-brotli", "perl-findfile", "perl-zlib")
 RUNTIME_DLL_OWNERS = {SOURCES[key]["member"]: key for key in PERL_RUNTIME_PACKAGES}
@@ -53,8 +53,7 @@ NOTICE_FILES = {
     "licenses/perl-findfile/README", "licenses/perl-findfile/META.yml",
     "licenses/perl-win32-api/README", "licenses/perl-win32-api/META.json",
     "licenses/zlib/LICENSE", "licenses/perl-zlib/README", "licenses/perl/bzip2-LICENSE",
-    "licenses/msys2/COPYING.RUNTIME", "licenses/msys2/COPYING3",
-    "licenses/msys2/COPYING.MinGW-w64-runtime.txt", "licenses/msys2/COPYING.winpthreads",
+    *(f"licenses/msys2/{name}" for name in WINDOWS_NOTICES),
 }
 BUILT_XS = {
     "perl-brotli": ("IO/Compress/Brotli.pm", "IO/Uncompress/Brotli.pm", "auto/IO/Compress/Brotli/Brotli.dll"),
@@ -136,8 +135,11 @@ def build_brotli(source, tools, perl, env, jobs, makefile_options):
         "addlib libbrotlicommon.a\nsave\nend\n"))
     command([tools / "ranlib.exe", "libbrotli.a"], build, env)
     # Expose the version from the encoder and decoder actually linked into this DLL.
-    with (source / "Brotli.xs").open("a", encoding="ascii", newline="\n") as xs:
-        xs.write("""
+    xs = source / "Brotli.xs"
+    original = xs.read_bytes()
+    xs.write_bytes(
+        b"/* Modified by CasaMemo on 2026-11-28 to report the linked Brotli versions. */\n"
+        + original + b"""
 
 UV
 casamemo_native_version()
@@ -253,7 +255,10 @@ def sanitize_perl_configuration(library, prefix, recipe):
     # and installation prefix. The shipped interpreter uses the explicit -I.
     for filename in ("Config.pm", "Config_heavy.pl", "Config_git.pl"):
         path = library / filename
-        text = redact_build_paths(path.read_text(encoding="utf-8"), prefix, recipe)
+        original = path.read_text(encoding="utf-8")
+        text = redact_build_paths(original, prefix, recipe)
+        if text != original:
+            text = "# Modified by CasaMemo on 2026-11-28 to redact local build paths.\n" + text
         path.write_text(text, encoding="utf-8", newline="\n")
 
 
@@ -294,7 +299,8 @@ def build_runtime(cache, work, build_dir, recipe, native_tools, perl_tree, jobs)
     declaration = "void\nnil()\n    OVERLOAD: )\n    PPCODE:\n\n"
     if original.count(declaration) != 1:
         raise ValueError("Unexpected Win32::FindFile fallback overload declaration")
-    xs.write_bytes(original.replace(declaration, "").encode("ascii"))
+    notice = "/* Modified by CasaMemo on 2026-11-28 to drop duplicate XS fallback registration. */\n"
+    xs.write_bytes((notice + original.replace(declaration, "")).encode("ascii"))
     command([*perl, "Makefile.PL", *makefile_options], findfile, env)
     command([*perl, "Makefile.PL", *makefile_options], win32_api, dict(env, PERL_MM_USE_DEFAULT="1"))
     # Build against the same patched zlib source used for FFmpeg.
@@ -360,7 +366,7 @@ def build_runtime(cache, work, build_dir, recipe, native_tools, perl_tree, jobs)
     for item in ("Artistic", "Copying", "README"):
         copy(perl_tree / item, output / "licenses/perl" / ("Readme" if item == "README" else item))
     copy(perl_tree / "cpan/Compress-Raw-Bzip2/bzip2-src/LICENSE", output / "licenses/perl/bzip2-LICENSE")
-    for name in ("COPYING.RUNTIME", "COPYING3", "COPYING.MinGW-w64-runtime.txt", "COPYING.winpthreads"):
+    for name in WINDOWS_NOTICES:
         copy(work / "metadata/windows-notices" / name, output / "licenses/msys2" / name)
 
     imports = dependency_report(output, tools / "objdump.exe", env)
