@@ -1,6 +1,16 @@
 --- a/fftools/ffmpeg_demux.c
 +++ b/fftools/ffmpeg_demux.c
-@@ -2536,6 +2536,12 @@
+@@ -1,6 +1,9 @@
+ /*
+  * This file is part of FFmpeg.
+  *
++ * Modified by CasaMemo on 2026-11-28 to preserve buffered input when
++ * starting raw H.264 and HEVC demuxing at an explicit zero offset.
++ *
+  * FFmpeg is free software; you can redistribute it and/or
+  * modify it under the terms of the GNU Lesser General Public
+  * License as published by the Free Software Foundation; either
+@@ -2536,6 +2539,12 @@
          } else
              av_log(d, AV_LOG_WARNING, "Cannot use -sseof, file duration not known\n");
      }

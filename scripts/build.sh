@@ -143,7 +143,6 @@ meson install -C "$work/dav1d" --no-rebuild
 
 (
     cd "${ffmpeg[0]}"
-    patch -p1 --forward < "$root/patches/ffmpeg-9.1-raw-zero-seek.patch"
     ./configure "${platform_flags[@]}" --arch="$architecture" --cc="$CC" \
         --extra-cflags="$ffmpeg_cflags -I../../prefix/include" --extra-ldflags="$LDFLAGS -L../../prefix/lib" \
         --pkg-config="$PKG_CONFIG" --pkg-config-flags=--static \
@@ -190,7 +189,9 @@ if [[ "$platform" == windows-x64 ]]; then
     [[ -f "$gcc_license/COPYING.RUNTIME" ]] || gcc_license="$license_root/gcc-libs"
     mkdir -p "$work/metadata/windows-notices"
     cp "$gcc_license/COPYING.RUNTIME" "$gcc_license/COPYING3" "$work/metadata/windows-notices/"
-    cp "$license_root/crt/COPYING.MinGW-w64-runtime.txt" "$work/metadata/windows-notices/"
+    cp "$license_root/crt/COPYING" "$work/metadata/windows-notices/COPYING.MinGW-w64-CRT-ZPL-2.1.txt"
+    cp "$license_root/crt/COPYING.MinGW-w64.txt" "$license_root/crt/COPYING.MinGW-w64-runtime.txt" \
+        "$work/metadata/windows-notices/"
     cp "$license_root/winpthreads/COPYING" "$work/metadata/windows-notices/COPYING.winpthreads"
     "$python" "$root/scripts/windows_exiftool.py" "$cache" "$work" "$jobs"
 fi

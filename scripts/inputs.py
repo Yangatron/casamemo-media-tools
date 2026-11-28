@@ -54,8 +54,16 @@ def source_archive(name, cache, download=False):
 
 
 def source_tree(name, cache, destination):
+    record = SOURCES[name]
+    patches = []
+    for path, expected in record.get("patches", {}).items():
+        data = (ROOT / path).read_bytes()
+        actual = hashlib.sha256(data).hexdigest()
+        if actual != expected:
+            raise ValueError(f"SHA-256 mismatch for {path}: {actual} != {expected}")
+        patches.append(data)
     archive = source_archive(name, cache, download=True)
-    root = SOURCES[name]["directory"]
+    root = record["directory"]
     target_root = destination / root
     if target_root.exists() or target_root.is_symlink():
         raise ValueError(f"Source destination already exists: {target_root}")
@@ -79,6 +87,12 @@ def source_tree(name, cache, destination):
                     shutil.copyfileobj(source, stream)
                 target.chmod(0o755 if member.mode & 0o111 else 0o644)
                 os.utime(target, (member.mtime, member.mtime))
+    if patches:
+        executable = shutil.which("patch")
+        if not executable:
+            raise ValueError("patch is required to apply the pinned source changes")
+        for data in patches:
+            subprocess.run([executable, "-p1", "-N", "-F", "0"], input=data, cwd=target_root, check=True)
     return target_root
 
 

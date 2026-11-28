@@ -1,4 +1,5 @@
 from pathlib import Path
+import hashlib
 import json
 import os
 import subprocess
@@ -193,6 +194,9 @@ class ArchiveTests(unittest.TestCase):
             ("licenses/ffmpeg/COPYING.LGPLv2.1", True, True),
             ("build/toolchain.txt", True, True),
             ("build/windows-notices/COPYING.winpthreads", True, True),
+            ("build/windows-notices/COPYING.MinGW-w64-CRT-ZPL-2.1.txt", True, False),
+            ("build/windows-notices/COPYING.MinGW-w64.txt", False, True),
+            ("licenses/msys2/COPYING.MinGW-w64-CRT-ZPL-2.1.txt", True, False),
             ("recipe/scripts/build.sh", True, False),
             ("recipe/scripts/build-windows-perl.sh", True, False),
             (f"upstream/{artifacts.SOURCES['msys2-perl']['file']}", True, False),
@@ -227,6 +231,36 @@ class ArchiveTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Unexpected Windows ExifTool native binary inventory"):
             artifacts.validate_exiftool_inventory(
                 {**required, "exiftool_files/lib/auto/Unknown/Unknown.dll": "0" * 64})
+
+    def test_windows_exiftool_requires_all_crt_notices(self):
+        required = dict.fromkeys(artifacts.EXIFTOOL_REQUIRED, "0" * 64)
+        for filename in artifacts.SOURCES["msys2-crt"]["noticeSha256"]:
+            member = f"licenses/msys2/{filename}"
+            with self.subTest(member=member), self.assertRaisesRegex(
+                    ValueError, "Windows ExifTool runtime inventory is incomplete"):
+                artifacts.validate_exiftool_inventory({name: sha for name, sha in required.items() if name != member})
+
+    def test_source_companion_checks_exact_recipe_patch_and_crt_notice_bytes(self):
+        patches = {f"recipe/{name}": (artifacts.ROOT / name).read_bytes()
+                   for name in artifacts.SOURCES["ffmpeg"]["patches"]}
+        names = artifacts.SOURCES["msys2-crt"]["noticeSha256"].keys()
+        notices = {f"{directory}/{name}": name.encode()
+                   for name in names for directory in ("build/windows-notices", "licenses/msys2")}
+        locked = {**artifacts.SOURCES, "msys2-crt": {**artifacts.SOURCES["msys2-crt"], "noticeSha256": {
+            name: hashlib.sha256(name.encode()).hexdigest() for name in names
+        }}}
+        members = {**patches, **notices}
+        for i, changed in enumerate((None, *members)):
+            archive = self.work / f"companion-{i}.zip"
+            with ZipFile(archive, "w") as z:
+                for name, data in members.items():
+                    z.writestr(name, data + b"\n" if name == changed else data)
+            with self.subTest(changed=changed), patch.object(artifacts, "SOURCES", locked), ZipFile(archive) as z:
+                if changed is None:
+                    artifacts.verify_recipe_inputs(z, windows=True)
+                else:
+                    with self.assertRaisesRegex(ValueError, "differs from the source lock"):
+                        artifacts.verify_recipe_inputs(z, windows=True)
 
     def test_verify_rejects_modified_perl_source_after_reindexing(self):
         sample = self.work / "member"
