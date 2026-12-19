@@ -22,15 +22,18 @@ and HEVC. A caller that reuses a decoder context across users can expose
 previously decoded frame data. The reviewed CasaMemo HEIC decoder, video
 frame extractor and FFprobe metadata reader each launch a separate process
 per media operation. This substantially mitigates cross-user context reuse
-for those call sites. Other consumers of the distributed code may reuse a
-decoder context and remain exposed.
+for those call sites.
 
 On 2026-11-28, the published FFmpeg `master` (`67240ca4`) and
 `release/9.1` (`47b92841`) refs still contained the affected path. FFmpeg 9.1
 remained the latest 9.1 release, and the proposed fix could not be verified
 as accepted. The distributed FFmpeg code remains affected by this CVE.
-Owner security acceptance remains open until a verified upstream fix is
-available or the owner explicitly accepts the residual risk.
+
+On 2026-11-29, the owner conditionally accepted the residual risk for
+CasaMemo's reviewed separate-process-per-media-operation architecture.
+External consumers that reuse decoder contexts remain exposed and fall
+outside that acceptance. Reassess the risk whenever dependencies or the
+process-isolation architecture change. Continue tracking upstream remediation.
 [VulnCheck advisory](https://www.vulncheck.com/advisories/ffmpeg-through-9.1-information-disclosure-via-frame-buffer-pool-reuse),
 [upstream proposal](https://code.ffmpeg.org/FFmpeg/FFmpeg/pulls/26211),
 [upstream releases](https://ffmpeg.org/download.html#releases).
@@ -127,5 +130,6 @@ the supplemental Perl, bzip2 and GeoNames notices. [FSF exception guidance](http
 [GPLv3 §6](https://www.gnu.org/licenses/gpl-3.0.html#section6),
 [third-party notices](../THIRD_PARTY_NOTICES.md).
 
-Windows uploads and owner finalization remain blocked pending independent
-security and source acceptance and native Windows 10 x64 provisioning QA.
+Windows binary uploads and owner finalization remain blocked pending the
+independent source, security and licensing reviews and Windows x64 native
+acceptance including CasaMemo provisioning. See the [owner release checklist](RELEASING.md).
