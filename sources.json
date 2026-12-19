@@ -161,6 +161,20 @@
       "COPYING.MinGW-w64-runtime.txt": "1db8da07b436c68833c0673ffee3d9fcb2526047f3820b81661865dfedc79a1f"
     }
   },
+  "msys2-headers": {
+    "version": "14.0.0.r598.ge3d18511f-1",
+    "file": "mingw-w64-headers-14.0.0.r598.ge3d18511f-1.src.tar.zst",
+    "url": "https://repo.msys2.org/mingw/sources/mingw-w64-headers-14.0.0.r598.ge3d18511f-1.src.tar.zst",
+    "sha256": "b0c5391bca62b78df4fef32bc87eb94c5c29a867bfd6d3e64e0ddfb9e078b31e",
+    "recipeSha256": "fdd5817936b9736b36419f053034456d169ec0753c56ad532c556cf507344f76",
+    "upstreamCommit": "e3d18511f9759d455cae20c34703eea4a0723cf3",
+    "noticeSha256": {
+      "COPYING.MinGW-w64-CRT-ZPL-2.1.txt": "99a69660981156c21336fdb5661f89341b013c94e4bf9e1c7467b4745718397f",
+      "COPYING.MinGW-w64.txt": "f38e6194bd3bfa1b654f118e5acefe0aead437bbe669eee43957ccc65a7127f1",
+      "COPYING.MinGW-w64-runtime.txt": "1db8da07b436c68833c0673ffee3d9fcb2526047f3820b81661865dfedc79a1f",
+      "ddk-readme.txt": "8d8f9924e4ea5466932000bdb9a4104da1d8ca3e4c979bb8207225522ba63826"
+    }
+  },
   "msys2-winpthreads": {
     "version": "14.0.0.r598.ge3d18511f-1",
     "file": "mingw-w64-winpthreads-14.0.0.r598.ge3d18511f-1.src.tar.zst",

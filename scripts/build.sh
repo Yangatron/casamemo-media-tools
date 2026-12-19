@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ $# -ne 1 ]]; then
-    echo "usage: bash scripts/build.sh {macos-arm64|macos-x64|windows-x64}" >&2
+if [[ $# -lt 1 || $# -gt 2 || ( $# -eq 2 && ${2:-} != --ffmpeg-only ) ]]; then
+    echo "usage: bash scripts/build.sh {macos-arm64|macos-x64|windows-x64} [--ffmpeg-only]" >&2
     exit 2
 fi
 
 platform=$1
+mode=${2:-}
 root=$(cd -- "$(dirname -- "$0")/.." && pwd -P)
 cd "$root"
 python=${PYTHON:-python3}
@@ -74,7 +75,7 @@ CROSS
         export PKG_CONFIG_LIBDIR
         PKG_CONFIG_LIBDIR=$(cygpath -m "$PKG_CONFIG_LIBDIR")
         platform_flags+=(--target-os=mingw32 --enable-w32threads)
-        "$python" "$root/scripts/windows_runtime.py"
+        "$python" "$root/scripts/windows_runtime.py" --notices "$work/metadata/windows-notices"
         ;;
     *)
         echo "unknown platform: $platform" >&2
@@ -183,16 +184,12 @@ meson install -C "$work/dav1d" --no-rebuild
         xcrun --show-sdk-version
     fi
 } > "$work/metadata/toolchain.txt"
+if [[ "$mode" == --ffmpeg-only ]]; then
+    printf 'Standalone build (no candidate packages):\n%s\n%s\n' \
+        "$work/ffmpeg/ffmpeg$exe" "$work/ffmpeg/ffprobe$exe"
+    exit 0
+fi
 if [[ "$platform" == windows-x64 ]]; then
-    license_root=/ucrt64/share/licenses
-    gcc_license="$license_root/libgcc"
-    [[ -f "$gcc_license/COPYING.RUNTIME" ]] || gcc_license="$license_root/gcc-libs"
-    mkdir -p "$work/metadata/windows-notices"
-    cp "$gcc_license/COPYING.RUNTIME" "$gcc_license/COPYING3" "$work/metadata/windows-notices/"
-    cp "$license_root/crt/COPYING" "$work/metadata/windows-notices/COPYING.MinGW-w64-CRT-ZPL-2.1.txt"
-    cp "$license_root/crt/COPYING.MinGW-w64.txt" "$license_root/crt/COPYING.MinGW-w64-runtime.txt" \
-        "$work/metadata/windows-notices/"
-    cp "$license_root/winpthreads/COPYING" "$work/metadata/windows-notices/COPYING.winpthreads"
     "$python" "$root/scripts/windows_exiftool.py" "$cache" "$work" "$jobs"
 fi
 "$python" "$root/scripts/artifacts.py" package "$platform" "$cache" "$work" "$root/dist/$platform" --revision "${REVISION:-r1}"

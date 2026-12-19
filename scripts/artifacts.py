@@ -19,7 +19,7 @@ from windows_exiftool import (
     required_local_archives,
 )
 from windows_perl import PERL_ABI, PERL_BUILD_INPUTS, PERL_DLL, PERL_IDENTITY, PERL_PATCHES
-from windows_runtime import SOURCE_PACKAGES, WINDOWS_NOTICES
+from windows_runtime import NOTICE_PACKAGES, SOURCE_PACKAGES, WINDOWS_NOTICES
 
 PLATFORMS = ("macos-arm64", "macos-x64", "windows-x64")
 ZIP_DATE = (1980, 1, 1, 0, 0, 0)
@@ -38,11 +38,11 @@ RECIPE_PATHS = (
     "licenses/Perl-Third-Party.txt", "sources.json",
     *SOURCES["ffmpeg"]["patches"],
     "scripts/artifacts.py", "scripts/build.sh", "scripts/build-windows-perl.sh",
-    "scripts/inputs.py", "scripts/macos-build-tools.txt",
+    "scripts/inputs.py", "scripts/macos-build-tools.txt", "scripts/provision-windows-runtime.sh",
     "scripts/windows-brotli-Makefile.PL", "scripts/windows-exiftool-launcher.c",
     "scripts/windows-exiftool-launcher.manifest", "scripts/windows-exiftool-launcher.rc",
     "scripts/windows_exiftool.py", "scripts/windows_perl.py", "scripts/windows_runtime.py",
-    "tests/runtime.py", "tests/test_artifacts.py", "tests/fixtures/README.md",
+    "tests/runtime.py", "tests/test_artifacts.py", "tests/test_build.sh", "tests/fixtures/README.md",
     "tests/fixtures/local-video.mp4", "tests/fixtures/still.avif",
     "tests/fixtures/still.heic", "tests/fixtures/tiled.heic",
     "tests/fixtures/video.h264", "tests/fixtures/video.hevc", "tests/fixtures/pq.heic",
@@ -434,11 +434,12 @@ def verify_recipe_inputs(archive, windows):
         if hashlib.sha256(archive.read(f"recipe/{name}")).hexdigest() != expected:
             raise ValueError(f"FFmpeg patch differs from the source lock: {name}")
     if windows:
-        for name, expected in SOURCES["msys2-crt"]["noticeSha256"].items():
-            for directory in ("build/windows-notices", "licenses/msys2"):
-                member = f"{directory}/{name}"
-                if hashlib.sha256(archive.read(member)).hexdigest() != expected:
-                    raise ValueError(f"MSYS2 CRT notice differs from the source lock: {member}")
+        for package in NOTICE_PACKAGES:
+            for name, expected in SOURCES[SOURCE_PACKAGES[package]]["noticeSha256"].items():
+                for directory in ("build/windows-notices", "licenses/msys2"):
+                    member = f"{directory}/{name}"
+                    if hashlib.sha256(archive.read(member)).hexdigest() != expected:
+                        raise ValueError(f"MSYS2 {package} notice differs from the source lock: {member}")
 
 
 def verify(directory):

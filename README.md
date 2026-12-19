@@ -8,6 +8,7 @@ Use a worktree path without spaces. Install Python 3.9+, Bash, curl, make, patch
 
 ```sh
 python3 -m unittest discover -s tests
+bash tests/test_build.sh
 bash scripts/build.sh macos-arm64
 python3 tests/runtime.py dist/macos-arm64
 ```
@@ -32,6 +33,97 @@ The FFmpeg build enables raw H.264 and HEVC demuxing. A small source patch keeps
 the initial probe buffer when the caller requests a zero input offset for these
 two elementary stream formats. The source companion includes the patch.
 
+## Rebuild from a downloaded source companion
+
+Obtain the `casamemo-sources-<platform>-<revision>.zip` corresponding to the
+runtime, and check its SHA-256 against the published index and checksum list.
+Extract the ZIP into a fresh directory. On Windows use a short path without
+spaces, such as `C:\cm-src`, because deeply nested compiler paths can fail.
+The extracted `recipe/` directory contains the build scripts, source lock and
+patches. The sibling `upstream/` directory contains the pinned source inputs.
+The private CasaMemo application repository is unnecessary.
+
+On Windows, use a dedicated, current MSYS2 installation with a trusted MSYS2
+package keyring. Open its x64 UCRT64 shell and install the build prerequisites:
+
+```sh
+pacman -S --needed make patch curl diffutils \
+  mingw-w64-ucrt-x86_64-{cmake,gcc,git,meson,nasm,ninja,pkgconf,python}
+cd /c/cm-src/recipe
+bash scripts/provision-windows-runtime.sh
+python scripts/windows_runtime.py
+```
+
+The provisioning script uses the same four versioned packages as CI (CRT,
+headers, winpthreads and libwinpthread, all `14.0.0.r598.ge3d18511f-1`).
+It verifies the archive SHA-256 values and requires trusted MSYS2 detached
+signatures in a single local package transaction. It changes the selected
+MSYS2 installation. Use a dedicated build environment to preserve other work.
+The runtime check also requires GCC, libgcc and libstdc++ `16.2.0-7` and
+windows-default-manifest `20260815-1`. If the installed toolchain has newer
+revisions, obtain the exact compatible signed packages from the [official
+MSYS2 UCRT64 archive](https://repo.msys2.org/mingw/ucrt64/) and use a compatible
+environment. Preserve trusted-signature verification and the runtime version
+checks. Python 3.14 or later is required for Windows Zstandard archives.
+
+From `recipe/` in UCRT64:
+
+```sh
+export MEDIA_SOURCE_CACHE="$(cd ../upstream && pwd -P)"
+PYTHON=python bash scripts/build.sh windows-x64 --ffmpeg-only
+```
+
+On macOS, install the build tools described above (including Xcode or its
+Command Line Tools), enter the extracted `recipe/` directory and run:
+
+```sh
+export MEDIA_SOURCE_CACHE="$(cd ../upstream && pwd -P)"
+bash scripts/build.sh macos-arm64 --ffmpeg-only
+# For Intel, use macos-x64 instead.
+```
+
+The command prints the paths of the two standalone tools under the fresh
+`build/<platform>.<random>/ffmpeg/` directory. On Windows they have the `.exe`
+suffix. Build configuration and toolchain evidence are in the sibling
+`metadata/` directory. The same source verification, FFmpeg configuration and
+Windows runtime and linker checks apply. This mode skips ExifTool and creates
+no candidate ZIPs, artifact index or finalization records.
+
+To modify FFmpeg, leave the original archive, its SHA-256 and existing patch
+pins in `sources.json` intact. Create a unified diff relative to the FFmpeg
+source root (with `a/` and `b/` prefixes for `patch -p1`), add it to the
+extracted `recipe/patches/` directory and add its relative path and SHA-256
+to the `patches` object for `ffmpeg` in `sources.json`. Calculate the digest
+with `sha256sum patches/your-change.patch`. The build checks the original
+archive and every listed patch before applying them in order to a fresh
+source tree. Use `--ffmpeg-only` for the modified build and retain your patch
+and build instructions with it. Recipient changes produce local executables
+for independent use and do not acquire CasaMemo release or signing status.
+
+To build the complete distribution from unmodified recipe files, use the
+same cache and omit `--ffmpeg-only` (on Windows `PYTHON=python bash scripts/build.sh windows-x64`;
+on macOS `bash scripts/build.sh macos-arm64` or `macos-x64`). The Windows
+full build additionally needs four exact external binary build inputs:
+
+| Input | Pinned version | Use |
+| --- | --- | --- |
+| `mingw-w64-ucrt-x86_64-make` | `4.4.1-7` | Native Make to compile Perl |
+| `mingw-w64-ucrt-x86_64-libgcc` | `16.2.0-7` | `libgcc_s_seh-1.dll` |
+| `mingw-w64-ucrt-x86_64-libstdc++` | `16.2.0-7` | `libstdc++-6.dll` |
+| `mingw-w64-ucrt-x86_64-libwinpthread` | `14.0.0.r598.ge3d18511f-1` | `libwinpthread-1.dll` |
+
+The exact filenames, HTTPS URLs and SHA-256 values are in `sources.json`
+under `msys2-native-make`, `msys2-libgcc`, `msys2-libstdc++` and
+`msys2-libwinpthread`. These binary archives are separate from the source
+companion. Obtain them and their detached signatures from the official MSYS2
+archive, verify the pinned hashes and trusted signatures, and place them in
+`MEDIA_SOURCE_CACHE`. Use retained authenticated copies if an archive is
+unavailable from MSYS2. The full build retrieves any missing
+input by its pinned HTTPS URL, checks the SHA-256, and checks the shipped DLL
+bytes and their `.BUILDINFO` recipe digests. Keep exact verified copies of
+these inputs and the pinned toolchain group available for future rebuilds,
+together with the immutable source companion and associated runtime archives.
+
 ## Packages
 
 | Artifact | Contents |
@@ -44,6 +136,10 @@ two elementary stream formats. The source companion includes the patch.
 | `artifacts.json` and `SHA256SUMS` | Artifact hashes, sizes, package roles and provisioning information |
 
 CasaMemo schema v1 requires separate matching FFmpeg and FFprobe entries on macOS. Both entries use ZIP archive hashes and the ExifTool entry uses its TAR.GZ archive hash. The Windows FFmpeg ZIP contains both executables and uses a null `ffprobe` entry. The Windows ExifTool entry uses its ZIP hash. These candidate indexes supply metadata for a later manifest update.
+
+Use the artifact verifier from the matching source companion for historical
+candidate revisions. The source inventory evolves with the recipe while
+the provisioning schema remains stable.
 
 CasaMemo remains proprietary. CasaMemo Media Tools is independently distributed as open-source software. Once approved for release, the official binary packages and their exact corresponding source packages will be publicly accessible without charge. CasaMemo retains strict checksum verification of approved archives and installed trees. See the [licensing inventory](THIRD_PARTY_NOTICES.md) for recipients' rights and distribution requirements.
 

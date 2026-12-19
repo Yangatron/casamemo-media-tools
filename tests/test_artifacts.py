@@ -15,6 +15,7 @@ import artifacts
 from artifacts import archive_zip, provisioning, verify_zip
 from inputs import require_hash, sha256
 import windows_perl
+import windows_runtime
 
 
 class MsysToolsTests(unittest.TestCase):
@@ -117,6 +118,16 @@ class ArchiveTests(unittest.TestCase):
         self.assertEqual(windows["exiftool"]["checksumTarget"], "archive")
         self.assertIsNone(windows["ffprobe"])
 
+    def test_headers_source_is_a_separate_required_windows_input(self):
+        self.assertEqual(windows_runtime.SOURCE_PACKAGES["headers"], "msys2-headers")
+        self.assertIn("msys2-headers", artifacts.source_inputs("windows-x64"))
+        self.assertNotIn("msys2-headers", artifacts.source_inputs("macos-arm64"))
+        self.assertNotIn("msys2-headers", artifacts.source_inputs("macos-x64"))
+        header = artifacts.SOURCES["msys2-headers"]
+        self.assertEqual(header["version"], artifacts.SOURCES["msys2-crt"]["version"])
+        self.assertNotEqual(header["file"], artifacts.SOURCES["msys2-crt"]["file"])
+        self.assertIn("ddk-readme.txt", windows_runtime.WINDOWS_NOTICES)
+
     def test_macos_has_separate_ffprobe_at_the_same_version(self):
         for platform in ("macos-arm64", "macos-x64"):
             tools = provisioning(platform, "r1")
@@ -197,9 +208,13 @@ class ArchiveTests(unittest.TestCase):
             ("build/windows-notices/COPYING.MinGW-w64-CRT-ZPL-2.1.txt", True, False),
             ("build/windows-notices/COPYING.MinGW-w64.txt", False, True),
             ("licenses/msys2/COPYING.MinGW-w64-CRT-ZPL-2.1.txt", True, False),
+            ("build/windows-notices/ddk-readme.txt", True, False),
+            ("build/windows-notices/ddk-readme.txt", False, True),
+            ("licenses/msys2/ddk-readme.txt", True, False),
             ("recipe/scripts/build.sh", True, False),
             ("recipe/scripts/build-windows-perl.sh", True, False),
             (f"upstream/{artifacts.SOURCES['msys2-perl']['file']}", True, False),
+            (f"upstream/{artifacts.SOURCES['msys2-headers']['file']}", True, False),
             (f"upstream/{artifacts.SOURCES['msys2-perl-win32-api']['file']}", True, False),
             (f"upstream/{artifacts.SOURCES['msys2-mingw-recipes-license']['file']}", True, False),
             (f"upstream/{artifacts.SOURCES['perl-regex-fix']['file']}", True, False),
@@ -232,23 +247,26 @@ class ArchiveTests(unittest.TestCase):
             artifacts.validate_exiftool_inventory(
                 {**required, "exiftool_files/lib/auto/Unknown/Unknown.dll": "0" * 64})
 
-    def test_windows_exiftool_requires_all_crt_notices(self):
+    def test_windows_exiftool_requires_all_crt_and_headers_notices(self):
         required = dict.fromkeys(artifacts.EXIFTOOL_REQUIRED, "0" * 64)
-        for filename in artifacts.SOURCES["msys2-crt"]["noticeSha256"]:
+        for filename in windows_runtime.WINDOWS_NOTICES:
             member = f"licenses/msys2/{filename}"
             with self.subTest(member=member), self.assertRaisesRegex(
                     ValueError, "Windows ExifTool runtime inventory is incomplete"):
                 artifacts.validate_exiftool_inventory({name: sha for name, sha in required.items() if name != member})
 
-    def test_source_companion_checks_exact_recipe_patch_and_crt_notice_bytes(self):
+    def test_source_companion_checks_exact_recipe_patch_and_crt_and_headers_notice_bytes(self):
         patches = {f"recipe/{name}": (artifacts.ROOT / name).read_bytes()
                    for name in artifacts.SOURCES["ffmpeg"]["patches"]}
-        names = artifacts.SOURCES["msys2-crt"]["noticeSha256"].keys()
+        locked = {**artifacts.SOURCES}
+        names = set()
+        for package in ("msys2-crt", "msys2-headers"):
+            notice_hashes = {name: hashlib.sha256(name.encode()).hexdigest()
+                             for name in artifacts.SOURCES[package]["noticeSha256"]}
+            names.update(notice_hashes)
+            locked[package] = {**artifacts.SOURCES[package], "noticeSha256": notice_hashes}
         notices = {f"{directory}/{name}": name.encode()
                    for name in names for directory in ("build/windows-notices", "licenses/msys2")}
-        locked = {**artifacts.SOURCES, "msys2-crt": {**artifacts.SOURCES["msys2-crt"], "noticeSha256": {
-            name: hashlib.sha256(name.encode()).hexdigest() for name in names
-        }}}
         members = {**patches, **notices}
         for i, changed in enumerate((None, *members)):
             archive = self.work / f"companion-{i}.zip"
@@ -262,7 +280,44 @@ class ArchiveTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, "differs from the source lock"):
                         artifacts.verify_recipe_inputs(z, windows=True)
 
-    def test_verify_rejects_modified_perl_source_after_reindexing(self):
+    def test_installed_headers_notices_are_checked_before_staging(self):
+        prefix = self.work / "ucrt64"
+        licenses = prefix / "share/licenses"
+        for package, files in (("libgcc", ("COPYING.RUNTIME", "COPYING3")),
+                               ("winpthreads", ("COPYING",))):
+            (licenses / package).mkdir(parents=True)
+            for filename in files:
+                (licenses / package / filename).write_bytes(filename.encode())
+        locked = {**windows_runtime.SOURCES}
+        for package in windows_runtime.NOTICE_PACKAGES:
+            source = windows_runtime.SOURCE_PACKAGES[package]
+            (licenses / package).mkdir(parents=True)
+            hashes = {}
+            for name in locked[source]["noticeSha256"]:
+                filename = "COPYING" if name == "COPYING.MinGW-w64-CRT-ZPL-2.1.txt" else name
+                path = licenses / package / filename
+                path.write_bytes(filename.encode())
+                hashes[name] = sha256(path)
+            locked[source] = {**locked[source], "noticeSha256": hashes}
+        with patch.object(windows_runtime, "SOURCES", locked):
+            output = self.work / "notices"
+            windows_runtime.stage_notices(prefix, output)
+            self.assertEqual(set(path.name for path in output.iterdir()), set(windows_runtime.WINDOWS_NOTICES))
+            self.assertEqual((output / "ddk-readme.txt").read_bytes(), b"ddk-readme.txt")
+            for filename in ("COPYING", "ddk-readme.txt"):
+                header_notice = licenses / "headers" / filename
+                original = header_notice.read_bytes()
+                header_notice.write_bytes(b"modified")
+                bad = self.work / f"bad-{filename}"
+                with self.subTest(filename=filename), self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
+                    windows_runtime.stage_notices(prefix, bad)
+                self.assertFalse(bad.exists())
+                header_notice.write_bytes(original)
+            (licenses / "headers/ddk-readme.txt").unlink()
+            with self.assertRaises(FileNotFoundError):
+                windows_runtime.stage_notices(prefix, self.work / "missing")
+
+    def test_verify_rejects_modified_windows_source_after_reindexing(self):
         sample = self.work / "member"
         sample.write_bytes(b"substitute source bytes")
         platform, revision = "windows-x64", "r1"
@@ -270,20 +325,21 @@ class ArchiveTests(unittest.TestCase):
         records = artifacts.notice_names() | artifacts.build_record_names(platform)
         bins = {f"bin/{name}" for name in artifacts.binary_names(platform)}
         dependencies = artifacts.source_inputs(platform)
-        locked = {**artifacts.SOURCES, **{
-            name: {**artifacts.SOURCES[name], "sha256": sha256(sample)}
-            for name in dependencies if name != "msys2-perl"
-        }}
-        upstream = {f"upstream/{locked[name]['file']}" for name in dependencies}
+        upstream = {f"upstream/{artifacts.SOURCES[name]['file']}" for name in dependencies}
         recipe = {f"recipe/{name}" for name in artifacts.RECIPE_PATHS}
         source_members = records | artifacts.EXIFTOOL_RECORDS | upstream | recipe
         archive_zip(self.work / sources, [(name, sample, 0o644) for name in source_members])
         archive_zip(self.work / runtime, [(name, sample, 0o755) for name in records | bins])
         archive_zip(self.work / exiftool, [("placeholder", sample, 0o644)])
-        with patch.object(artifacts, "SOURCES", locked), patch.object(artifacts, "validate_config"):
-            artifacts.index(self.work, platform, revision, "ci-candidate")
-            with self.assertRaisesRegex(ValueError, "Corresponding source mismatch: msys2-perl"):
-                artifacts.verify(self.work)
+        for changed in ("msys2-perl", "msys2-headers"):
+            locked = {**artifacts.SOURCES, **{
+                name: {**artifacts.SOURCES[name], "sha256": sha256(sample)}
+                for name in dependencies if name != changed
+            }}
+            with self.subTest(changed=changed), patch.object(artifacts, "SOURCES", locked), patch.object(artifacts, "validate_config"):
+                artifacts.index(self.work, platform, revision, "ci-candidate")
+                with self.assertRaisesRegex(ValueError, f"Corresponding source mismatch: {changed}"):
+                    artifacts.verify(self.work)
 
     def test_windows_build_record_rejects_bad_runtime_and_link_provenance(self):
         dlls = {

@@ -3,22 +3,24 @@
 import argparse
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 
-from inputs import SOURCES
+from inputs import SOURCES, require_hash
 
 PREFIX = "mingw-w64-ucrt-x86_64-"
 SOURCE_PACKAGES = {
     "gcc": "msys2-gcc", "libgcc": "msys2-gcc", "libstdc++": "msys2-gcc",
-    "crt": "msys2-crt", "headers": "msys2-crt",
+    "crt": "msys2-crt", "headers": "msys2-headers",
     "winpthreads": "msys2-winpthreads", "libwinpthread": "msys2-winpthreads",
     "windows-default-manifest": "msys2-default-manifest",
 }
-WINDOWS_NOTICES = (
+NOTICE_PACKAGES = ("crt", "headers")
+WINDOWS_NOTICES = tuple(dict.fromkeys((
     "COPYING.RUNTIME", "COPYING3", "COPYING.winpthreads",
-    *SOURCES["msys2-crt"]["noticeSha256"],
-)
+    *(name for package in NOTICE_PACKAGES for name in SOURCES[SOURCE_PACKAGES[package]]["noticeSha256"]),
+)))
 
 
 def command(*arguments):
@@ -33,6 +35,28 @@ def check_packages():
         changes = [f"{name} is {actual.get(name)}, expected {version}"
                    for name, version in expected.items() if actual.get(name) != version]
         raise ValueError("MSYS2 toolchain does not match the pinned source: " + "; ".join(changes))
+
+
+def stage_notices(prefix, destination):
+    licenses = prefix / "share/licenses"
+    gcc = licenses / "libgcc"
+    if not (gcc / "COPYING.RUNTIME").is_file():
+        gcc = licenses / "gcc-libs"
+    files = {
+        "COPYING.RUNTIME": gcc / "COPYING.RUNTIME",
+        "COPYING3": gcc / "COPYING3",
+        "COPYING.winpthreads": licenses / "winpthreads/COPYING",
+    }
+    for package in NOTICE_PACKAGES:
+        for name, expected in SOURCES[SOURCE_PACKAGES[package]]["noticeSha256"].items():
+            filename = "COPYING" if name == "COPYING.MinGW-w64-CRT-ZPL-2.1.txt" else name
+            path = licenses / package / filename
+            require_hash(path, expected)
+            # The three common notices are identical in both authenticated packages.
+            files.setdefault(name, path)
+    destination.mkdir(parents=True, exist_ok=True)
+    for name, path in files.items():
+        shutil.copyfile(path, destination / name)
 
 
 def linked_objects(map_file, prefix):
@@ -75,12 +99,16 @@ def linkage(map_file, prefix):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--report", type=Path)
+    parser.add_argument("--notices", type=Path)
     parser.add_argument("maps", type=Path, nargs="*")
     args = parser.parse_args()
     try:
         check_packages()
-        if args.report:
+        if args.notices or args.report:
             prefix = Path(command("cygpath", "-m", "/ucrt64").strip()).resolve()
+        if args.notices:
+            stage_notices(prefix, args.notices)
+        if args.report:
             lines = []
             for path in args.maps:
                 lines.extend((path.stem, *linkage(path, prefix), ""))
