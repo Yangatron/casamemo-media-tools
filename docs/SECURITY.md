@@ -22,15 +22,18 @@ and HEVC. A caller that reuses a decoder context across users can expose
 previously decoded frame data. The reviewed CasaMemo HEIC decoder, video
 frame extractor and FFprobe metadata reader each launch a separate process
 per media operation. This substantially mitigates cross-user context reuse
-for those call sites. Other consumers of the distributed code may reuse a
-decoder context and remain exposed.
+for those call sites.
 
 On 2026-11-28, the published FFmpeg `master` (`67240ca4`) and
 `release/9.1` (`47b92841`) refs still contained the affected path. FFmpeg 9.1
 remained the latest 9.1 release, and the proposed fix could not be verified
 as accepted. The distributed FFmpeg code remains affected by this CVE.
-Owner security acceptance remains open until a verified upstream fix is
-available or the owner explicitly accepts the residual risk.
+
+On 2026-11-29, the owner conditionally accepted the residual risk for
+CasaMemo's reviewed separate-process-per-media-operation architecture.
+External consumers that reuse decoder contexts remain exposed and fall
+outside that acceptance. Reassess the risk whenever dependencies or the
+process-isolation architecture change. Continue tracking upstream remediation.
 [VulnCheck advisory](https://www.vulncheck.com/advisories/ffmpeg-through-9.1-information-disclosure-via-frame-buffer-pool-reuse),
 [upstream proposal](https://code.ffmpeg.org/FFmpeg/FFmpeg/pulls/26211),
 [upstream releases](https://ffmpeg.org/download.html#releases).
@@ -39,11 +42,22 @@ available or the owner explicitly accepts the residual risk.
 
 The native build checks MSYS2 GCC 16.2.0-7, MinGW-w64 CRT and winpthreads
 14.0.0.r598.ge3d18511f-1, and the Windows default manifest revision 20260815-1.
-It records the selected archive members and startup objects from both GNU
-linker maps, with their MSYS2 package owners. The source companion includes
-the hash-verified MSYS2 source packages and their exact recipes and patches.
+Windows CI provisions the matching UCRT64 CRT, headers, winpthreads and
+libwinpthread archives from the [official MSYS2 archive](https://repo.msys2.org/mingw/ucrt64/).
+The workflow checks each pinned archive SHA-256 and installs all four
+packages in a single transaction that requires trusted detached signatures.
+The build still verifies the installed runtime versions against the source
+lock and records the selected archive members and startup objects from both GNU
+linker maps, with their MSYS2 package owners. The source companion includes the
+hash-verified GCC, CRT, winpthreads and default manifest source packages with
+their recipes and patches.
 The CRT and winpthreads source packages carry the MinGW-w64 Git source
 selected by both recipes at `e3d18511f9759d455cae20c34703eea4a0723cf3`.
+The signed CRT and winpthreads package build records match the pinned source
+recipes. The separate headers recipe also matches the signed headers package
+build record and selects that same MinGW-w64 Git revision. Coverage of the
+headers recipe in the final corresponding-source package remains part of the
+source-completeness review.
 The PE import checks cover Windows and UCRT imports.
 
 The [GCC Runtime Library Exception](https://www.gnu.org/licenses/gcc-exception-3.1.html)
@@ -127,5 +141,8 @@ the supplemental Perl, bzip2 and GeoNames notices. [FSF exception guidance](http
 [GPLv3 §6](https://www.gnu.org/licenses/gpl-3.0.html#section6),
 [third-party notices](../THIRD_PARTY_NOTICES.md).
 
-Windows uploads and owner finalization remain blocked pending independent
-security and source acceptance and native Windows 10 x64 provisioning QA.
+Binary candidate uploads are temporarily disabled on every CI platform
+pending licensing and corresponding-source compliance acceptance and owner
+approval. Windows binary uploads and owner finalization remain additionally
+subject to independent source, security and licensing reviews and Windows x64
+native acceptance including CasaMemo provisioning. See the [owner release checklist](RELEASING.md).
