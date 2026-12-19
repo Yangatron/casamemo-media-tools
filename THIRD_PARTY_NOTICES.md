@@ -18,10 +18,17 @@ MIT applies to the independently authored repository material. Upstream programs
 | MSYS2 GCC DLLs in Windows ExifTool | 16.2.0-7 | Separately shipped `libgcc_s_seh-1.dll` and `libstdc++-6.dll` retain their GPLv3 terms and GCC Runtime Library Exception. The source companion retains their matching MSYS2 recipe and sources. The exception covers eligible compiled combinations with independent modules. [FSF exception guidance](https://www.gnu.org/licenses/gcc-exception-3.1-faq.html). |
 | MSYS2 MinGW-w64 CRT and winpthreads in Windows ExifTool | 14.0.0.r598.ge3d18511f-1 | The runtime and source companion include the MinGW-w64 CRT and winpthreads notices. The Windows archive includes the pinned `libwinpthread-1.dll`. |
 
-Both Windows runtime ZIPs include the CRT package's original
+Both Windows runtime ZIPs include the CRT and headers packages' common original
 `COPYING` (packaged as `COPYING.MinGW-w64-CRT-ZPL-2.1.txt`),
 `COPYING.MinGW-w64.txt` and `COPYING.MinGW-w64-runtime.txt`. The source
-lock records the hashes of these texts from the pinned CRT source.
+lock records the matching hashes from both pinned source packages. The
+separate MSYS2 headers recipe and upstream MinGW-w64 source are included in
+the corresponding-source ZIP. The headers package identifies ZPL 2.1 and
+LGPL 2.1-or-later terms. Both runtime ZIPs and the source companion also
+include the original `ddk-readme.txt` acknowledging ReactOS as the origin of
+the optional DDK headers. Preserve this notice and the header source while
+the applicability of those header-specific terms to the distributed binary
+code is reviewed.
 
 CasaMemo first made the raw zero-seek change to FFmpeg's `fftools/ffmpeg_demux.c`
 on 2026-11-28. The patch marks the changed file and is pinned in the source

@@ -40,7 +40,7 @@ process-isolation architecture change. Continue tracking upstream remediation.
 
 ## Windows FFmpeg and FFprobe redistribution
 
-The native build checks MSYS2 GCC 16.2.0-7, MinGW-w64 CRT and winpthreads
+The native build checks MSYS2 GCC 16.2.0-7, MinGW-w64 CRT, headers and winpthreads
 14.0.0.r598.ge3d18511f-1, and the Windows default manifest revision 20260815-1.
 Windows CI provisions the matching UCRT64 CRT, headers, winpthreads and
 libwinpthread archives from the [official MSYS2 archive](https://repo.msys2.org/mingw/ucrt64/).
@@ -49,15 +49,16 @@ packages in a single transaction that requires trusted detached signatures.
 The build still verifies the installed runtime versions against the source
 lock and records the selected archive members and startup objects from both GNU
 linker maps, with their MSYS2 package owners. The source companion includes the
-hash-verified GCC, CRT, winpthreads and default manifest source packages with
+hash-verified GCC, CRT, headers, winpthreads and default manifest source packages with
 their recipes and patches.
-The CRT and winpthreads source packages carry the MinGW-w64 Git source
-selected by both recipes at `e3d18511f9759d455cae20c34703eea4a0723cf3`.
+The CRT, headers and winpthreads source packages carry the MinGW-w64 Git source
+selected by their respective recipes at `e3d18511f9759d455cae20c34703eea4a0723cf3`.
 The signed CRT and winpthreads package build records match the pinned source
-recipes. The separate headers recipe also matches the signed headers package
-build record and selects that same MinGW-w64 Git revision. Coverage of the
-headers recipe in the final corresponding-source package remains part of the
-source-completeness review.
+recipes. The dedicated headers pin records the official source archive and
+the `PKGBUILD` SHA-256 (`fdd5817936b9736b36419f053034456d169ec0753c56ad532c556cf507344f76`),
+which matches the `.BUILDINFO` in the SHA-256-verified headers binary package
+with a fully trusted MSYS2 signature. It selects the same MinGW-w64 commit
+and is required in the Windows source archive inventory.
 The PE import checks cover Windows and UCRT imports.
 
 The [GCC Runtime Library Exception](https://www.gnu.org/licenses/gcc-exception-3.1.html)
@@ -65,10 +66,14 @@ applies to files that carry the exception and to eligible compilation processes.
 The [MinGW-w64 CRT package](https://packages.msys2.org/base/mingw-w64-crt) lists
 ZPL-2.1. The [winpthreads notice](https://github.com/mingw-w64/mingw-w64/blob/master/mingw-w64-libraries/winpthreads/COPYING)
 contains the required copyright and permission notices. Both Windows runtime
-archives carry the CRT package's ZPL 2.1, MinGW-w64 and MinGW-w64 runtime texts
-with the GCC and winpthreads notices. The source companion retains the same
-notice bytes. Artifact verification checks the CRT texts against the
-digests recorded for the pinned MSYS2 source package. The source
+archives carry the common CRT and headers ZPL 2.1, MinGW-w64 and MinGW-w64
+runtime texts, the headers-specific ReactOS attribution in `ddk-readme.txt`,
+and the GCC and winpthreads notices. The four headers notice bytes match the
+authenticated binary, the installed package and the pinned upstream commit.
+Build preflight verifies the installed CRT and headers texts before copying
+them, and artifact verification checks their matching hashes and source/runtime
+records. The applicability of the optional DDK header terms to distributed
+binary code remains a licensing-review question. The source
 pin for the default manifest retains its public-domain generator. Windows
 binary uploads and finalization remain blocked under the ExifTool gate below.
 
@@ -123,7 +128,7 @@ source packages with their recipes and patches, both Perl security patches,
 the locally built extension sources, and the CasaMemo build instructions.
 It includes the MSYS2 recipe repository's BSD 3-Clause licence.
 [MSYS2 recipe licence](https://github.com/msys2/MINGW-packages/blob/b8dd0203a9a696cee154113c0c5671187dc37063/LICENSE).
-It retains the exact MSYS2 GCC, MinGW-w64 CRT and winpthreads source packages.
+It retains the exact MSYS2 GCC, MinGW-w64 CRT, headers and winpthreads source packages.
 The shipped GCC and winpthreads DLLs are extracted from pinned, signature-
 verified UCRT64 packages whose `.BUILDINFO` recipe hashes match the retained
 source recipes. Each candidate records their package owners and SHA-256
