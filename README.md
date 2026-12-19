@@ -17,11 +17,13 @@ Use `macos-x64` for an Intel build or a cross-build on Apple silicon. Use `windo
 In UCRT64, run `PYTHON=python bash scripts/build.sh windows-x64` and then
 `python tests/runtime.py dist/windows-x64`. The build checks the installed MSYS2
 runtime revisions against their source pins and records the selected linker
-objects. The same build applies the pinned security patches to the verified
-MSYS2 Perl recipe and compiles Perl, core XS, the ExifTool launcher and the
-external extensions in a workspace-local directory. It runs focused Perl
-regex tests and records the built DLL identities, loaded library versions and
-per-binary linker inputs. The Windows ZIP includes the launcher, runtime DLLs
+objects. Windows CI provisions the exact compatible runtime package group
+from the official MSYS2 archive, checks the pinned binary hashes and requires
+trusted package signatures. The same build applies the pinned security
+patches to the verified MSYS2 Perl recipe and compiles Perl, core XS, the
+ExifTool launcher and the external extensions in a workspace-local directory.
+It runs focused Perl regex tests and records the built DLL identities, loaded
+library versions and per-binary linker inputs. The Windows ZIP includes the launcher, runtime DLLs
 and selected modules, with no end-user Perl or MSYS2 installation required.
 
 Source downloads are cached in `build/downloads`. Set `MEDIA_SOURCE_CACHE` to reuse an external verified cache. Every build rechecks hashes and uses a fresh build directory. `JOBS` controls parallel work. `REVISION` defaults to `r1`. The build refuses an existing destination under `dist`. Use a fresh output directory or move a prior candidate out of that location before rebuilding.
@@ -45,4 +47,4 @@ CasaMemo schema v1 requires separate matching FFmpeg and FFprobe entries on macO
 
 CasaMemo remains proprietary. CasaMemo Media Tools is independently distributed as open-source software. Once approved for release, the official binary packages and their exact corresponding source packages will be publicly accessible without charge. CasaMemo retains strict checksum verification of approved archives and installed trees. See the [licensing inventory](THIRD_PARTY_NOTICES.md) for recipients' rights and distribution requirements.
 
-CI builds and tests all three target architectures and uploads macOS candidates. Windows binary uploads and finalization remain blocked. The [owner release checklist](docs/RELEASING.md#casamemo-122-release-record) records the Windows x64 r3 validation, deferred QA and gates that still block public distribution for CasaMemo 1.2.2. See the [security record](docs/SECURITY.md) for source and risk acceptance details.
+CI builds and tests all three target architectures. Binary candidate uploads are temporarily disabled on every platform and may resume only after licensing and corresponding-source compliance acceptance and owner approval. Windows finalization remains blocked. The [owner release checklist](docs/RELEASING.md#casamemo-122-release-record) records the Windows x64 r3 validation, deferred QA and gates that still block public distribution for CasaMemo 1.2.2. See the [security record](docs/SECURITY.md) for source and risk acceptance details.
