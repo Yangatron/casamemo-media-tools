@@ -45,7 +45,7 @@
   "exiftool": {
     "version": "13.64",
     "file": "Image-ExifTool-13.64.tar.gz",
-    "url": "https://downloads.sourceforge.net/project/exiftool/Image-ExifTool-13.64.tar.gz",
+    "url": "https://github.com/randomcontainers/exiftool/releases/download/v13.64/Image-ExifTool-13.64.tar.gz",
     "sha256": "dcb9f6be1f6705ee826a92d1522e3fec1d0b3749cdc061b03c46873d5fe204fc",
     "directory": "Image-ExifTool-13.64",
     "notices": ["README"]
@@ -78,7 +78,11 @@
     "version": "16.2.0-7",
     "file": "mingw-w64-gcc-16.2.0-7.src.tar.zst",
     "url": "https://mirror.msys2.org/mingw/sources/mingw-w64-gcc-16.2.0-7.src.tar.zst",
-    "sha256": "bdd1b2cd820cd67d38b42a174180bdd589b80b97af1a8b042d6c4da9176bac93"
+    "sha256": "bdd1b2cd820cd67d38b42a174180bdd589b80b97af1a8b042d6c4da9176bac93",
+    "binaryFile": "mingw-w64-ucrt-x86_64-gcc-16.2.0-7-any.pkg.tar.zst",
+    "binarySha256": "c7c5ac5a7413e9a3b5afa367288568058dcecce8fdd690059c5bbfa07def01b9",
+    "ccLibsFile": "mingw-w64-ucrt-x86_64-cc-libs-16.2.0-7-any.pkg.tar.zst",
+    "ccLibsSha256": "bf7dea230d49527d4634cb959a9e500b0f15f44e8ccfc690b99cba2299f17797"
   },
   "msys2-perl": {
     "version": "5.44.0-3",
@@ -185,6 +189,8 @@
     "version": "20260815-1",
     "file": "mingw-w64-windows-default-manifest-20260815-1.src.tar.zst",
     "url": "https://mirror.msys2.org/mingw/sources/mingw-w64-windows-default-manifest-20260815-1.src.tar.zst",
-    "sha256": "bed6d206e13c6ef0149f59fb7ed0a20c8665b8f39297247aded467860830f954"
+    "sha256": "bed6d206e13c6ef0149f59fb7ed0a20c8665b8f39297247aded467860830f954",
+    "binaryFile": "mingw-w64-ucrt-x86_64-windows-default-manifest-20260815-1-any.pkg.tar.zst",
+    "binarySha256": "b39039f754a600cc0dec49df7d675a59a3cb2b63691d91b4ae60735ee7075eca"
   }
 }
