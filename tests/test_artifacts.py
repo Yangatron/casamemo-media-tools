@@ -69,6 +69,43 @@ class ArchiveTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.work = Path(temporary.name)
 
+    def test_pinned_exiftool_mirror_and_windows_runtime_packages(self):
+        exiftool = artifacts.SOURCES["exiftool"]
+        self.assertEqual(exiftool["version"], "13.64")
+        self.assertEqual(exiftool["sha256"],
+                         "dcb9f6be1f6705ee826a92d1522e3fec1d0b3749cdc061b03c46873d5fe204fc")
+        self.assertEqual(exiftool["url"],
+                         "https://github.com/randomcontainers/exiftool/releases/download/v13.64/"
+                         "Image-ExifTool-13.64.tar.gz")
+
+        provision = (artifacts.ROOT / "scripts/provision-windows-runtime.sh").read_text(encoding="utf-8")
+        expected = {
+            "mingw-w64-ucrt-x86_64-gcc-16.2.0-7-any.pkg.tar.zst":
+                "c7c5ac5a7413e9a3b5afa367288568058dcecce8fdd690059c5bbfa07def01b9",
+            "mingw-w64-ucrt-x86_64-cc-libs-16.2.0-7-any.pkg.tar.zst":
+                "bf7dea230d49527d4634cb959a9e500b0f15f44e8ccfc690b99cba2299f17797",
+            "mingw-w64-ucrt-x86_64-libgcc-16.2.0-7-any.pkg.tar.zst":
+                "bc0ae31c582e0847964b4c8c4b55bb2404a9b7ddce7ebf0b176b6693b76e0c62",
+            "mingw-w64-ucrt-x86_64-libstdc++-16.2.0-7-any.pkg.tar.zst":
+                "4dd4b216b0e92ffa160127dd50620372609e98cb219ff1c5dcb9b3fbfe153253",
+            "mingw-w64-ucrt-x86_64-windows-default-manifest-20260815-1-any.pkg.tar.zst":
+                "b39039f754a600cc0dec49df7d675a59a3cb2b63691d91b4ae60735ee7075eca",
+        }
+        for filename, digest in expected.items():
+            self.assertIn(f"{digest}  {filename}", provision)
+        gcc = artifacts.SOURCES["msys2-gcc"]
+        manifest = artifacts.SOURCES["msys2-default-manifest"]
+        self.assertEqual(gcc["binarySha256"], expected["mingw-w64-ucrt-x86_64-gcc-16.2.0-7-any.pkg.tar.zst"])
+        self.assertEqual(gcc["ccLibsSha256"], expected["mingw-w64-ucrt-x86_64-cc-libs-16.2.0-7-any.pkg.tar.zst"])
+        self.assertEqual(manifest["binarySha256"],
+                         expected["mingw-w64-ucrt-x86_64-windows-default-manifest-20260815-1-any.pkg.tar.zst"])
+        self.assertEqual(artifacts.SOURCES["msys2-libgcc"]["sha256"],
+                         "bc0ae31c582e0847964b4c8c4b55bb2404a9b7ddce7ebf0b176b6693b76e0c62")
+        self.assertEqual(artifacts.SOURCES["msys2-libstdc++"]["sha256"],
+                         "4dd4b216b0e92ffa160127dd50620372609e98cb219ff1c5dcb9b3fbfe153253")
+        self.assertIn("SigLevel = Required TrustedOnly", provision)
+        self.assertIn("LocalFileSigLevel = Required TrustedOnly", provision)
+
     def test_checksum_rejects_changed_bytes(self):
         sample = self.work / "sample"
         sample.write_bytes(b"original")
