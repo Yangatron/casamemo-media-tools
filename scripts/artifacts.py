@@ -100,7 +100,10 @@ def regular_file(root, relative):
     parts = Path(relative).parts
     for part in parts:
         path = path / part
-        info = path.lstat()
+        try:
+            info = path.lstat()
+        except FileNotFoundError as error:
+            raise ValueError(f"Missing required archive input: {relative}") from error
         if (stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0)
                 & stat.FILE_ATTRIBUTE_REPARSE_POINT):
             raise ValueError(f"Unsafe archive input: {relative}")
@@ -204,9 +207,18 @@ def windows_exiftool_members(work):
     entries = record["members"]
     validate_exiftool_inventory(entries)
     validate_windows_build(record)
+    duplicate = set(entries) & set(EXIFTOOL_PACKAGE_NOTICES)
+    if duplicate:
+        raise ValueError("Duplicate Windows ExifTool package notice member: " +
+                         ", ".join(sorted(duplicate)))
     members = [(RUNTIME_BUILD, record_path, 0o644)]
-    members.extend((name, regular_file(ROOT, path), 0o644)
-                   for name, path in EXIFTOOL_PACKAGE_NOTICES.items())
+    package_members = []
+    for name, path in EXIFTOOL_PACKAGE_NOTICES.items():
+        source = regular_file(ROOT, path)
+        if name == "licenses/ffmpeg/COPYING.LGPLv2.1":
+            require_hash(source, SOURCES["ffmpeg"]["noticeSha256"]["COPYING.LGPLv2.1"])
+        package_members.append((name, source, 0o644))
+    members.extend(package_members)
     for name, checksum in entries.items():
         path = regular_file(work, f"exiftool/{name}")
         require_hash(path, checksum)
@@ -217,8 +229,12 @@ def windows_exiftool_members(work):
 
 
 def validate_exiftool_inventory(entries):
-    if not isinstance(entries, dict) or not EXIFTOOL_REQUIRED <= entries.keys():
-        raise ValueError("Windows ExifTool runtime inventory is incomplete")
+    if not isinstance(entries, dict):
+        raise ValueError("Windows ExifTool runtime inventory is incomplete: missing all required paths")
+    missing = sorted(EXIFTOOL_REQUIRED - entries.keys())
+    if missing:
+        raise ValueError("Windows ExifTool runtime inventory is incomplete; missing: " +
+                         ", ".join(missing))
     for name, digest in entries.items():
         if (name not in EXIFTOOL_REQUIRED
                 and not re.fullmatch(rf"{RUNTIME_DIR}/lib/(?:[A-Za-z0-9_.+-]+/)*[A-Za-z0-9_.+-]+\.(?:pm|pl|al|ix|dll|enc)", name)):
@@ -392,13 +408,21 @@ def checksum_text(packages):
 def verify_zip(path):
     with zipfile.ZipFile(path) as archive:
         names = set()
+        raw_names = set()
+        folded_names = set()
         for item in archive.infolist():
             name = item.filename
+            if name in raw_names:
+                raise ValueError(f"Duplicate ZIP member: {name}")
+            if name.casefold() in folded_names:
+                raise ValueError(f"Unsafe ZIP member: {name}")
             if (not re.fullmatch(r"[A-Za-z0-9_.()/+-]+", name)
-                    or set(name.split("/")) & {"", ".", ".."} or name.casefold() in names
+                    or set(name.split("/")) & {"", ".", ".."}
                     or stat.S_IFMT(item.external_attr >> 16) != stat.S_IFREG):
                 raise ValueError(f"Unsafe ZIP member: {name}")
             names.add(name.casefold())
+            raw_names.add(name)
+            folded_names.add(name.casefold())
         for name in names:
             parts = name.split("/")
             if any("/".join(parts[:length]) in names for length in range(1, len(parts))):

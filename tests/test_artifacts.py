@@ -82,7 +82,8 @@ class ArchiveTests(unittest.TestCase):
         lgpl = artifacts.ROOT / "licenses/ffmpeg/COPYING.LGPLv2.1"
         self.assertEqual(sha256(lgpl),
                          "246041b6ecf9bc32d718a62c57877c78b5eb397b6467e74ed7ae2626ab189c30")
-        self.assertIn("licenses/ffmpeg/COPYING.LGPLv2.1", artifacts.EXIFTOOL_REQUIRED)
+        self.assertIn("licenses/ffmpeg/COPYING.LGPLv2.1",
+                      artifacts.EXIFTOOL_PACKAGE_NOTICES)
 
         provision = (artifacts.ROOT / "scripts/provision-windows-runtime.sh").read_text(encoding="utf-8")
         expected = {
@@ -160,6 +161,77 @@ class ArchiveTests(unittest.TestCase):
         self.assertEqual(windows["exiftool"]["asset"], "casamemo-exiftool-13.68-windows-x64-r1.zip")
         self.assertEqual(windows["exiftool"]["checksumTarget"], "archive")
         self.assertIsNone(windows["ffprobe"])
+
+    def test_windows_exiftool_package_assembles_lgpl_exactly_once(self):
+        work = self.work / "work"
+        exiftool = work / "exiftool"
+        exiftool.mkdir(parents=True)
+        exe = exiftool / "exiftool.exe"
+        exe.write_bytes(b"synthetic exiftool")
+        entries = {"exiftool.exe": sha256(exe)}
+        record = exiftool / artifacts.RUNTIME_BUILD
+        record.parent.mkdir(parents=True)
+        record.write_text(json.dumps({"members": entries}), encoding="utf-8")
+
+        with patch.object(artifacts, "validate_exiftool_inventory"), \
+                patch.object(artifacts, "validate_windows_build"):
+            members = artifacts.windows_exiftool_members(work)
+
+        package = self.work / "exiftool.zip"
+        archive_zip(package, members)
+        with ZipFile(package) as archive:
+            notice = "licenses/ffmpeg/COPYING.LGPLv2.1"
+            self.assertEqual(archive.namelist().count(notice), 1)
+            self.assertEqual(hashlib.sha256(archive.read(notice)).hexdigest(),
+                             "246041b6ecf9bc32d718a62c57877c78b5eb397b6467e74ed7ae2626ab189c30")
+        verify_zip(package)
+
+    def test_windows_exiftool_package_rejects_missing_tampered_duplicate_lgpl(self):
+        work = self.work / "work"
+        exiftool = work / "exiftool"
+        exiftool.mkdir(parents=True)
+        exe = exiftool / "exiftool.exe"
+        exe.write_bytes(b"synthetic exiftool")
+        entries = {"exiftool.exe": sha256(exe)}
+        record = exiftool / artifacts.RUNTIME_BUILD
+        record.parent.mkdir(parents=True)
+        record.write_text(json.dumps({"members": entries}), encoding="utf-8")
+        notice = "licenses/ffmpeg/COPYING.LGPLv2.1"
+
+        missing_root = self.work / "missing-root"
+        missing_root.mkdir()
+        for name, path in artifacts.EXIFTOOL_PACKAGE_NOTICES.items():
+            if name != notice:
+                destination = missing_root / path
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_bytes((artifacts.ROOT / path).read_bytes())
+        with patch.object(artifacts, "ROOT", missing_root), \
+                patch.object(artifacts, "validate_exiftool_inventory"), \
+                patch.object(artifacts, "validate_windows_build"), \
+                self.assertRaisesRegex(ValueError, "Missing required archive input"):
+            artifacts.windows_exiftool_members(work)
+
+        tampered_root = self.work / "tampered-root"
+        for name, path in artifacts.EXIFTOOL_PACKAGE_NOTICES.items():
+            if name != notice:
+                destination = tampered_root / path
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_bytes((artifacts.ROOT / path).read_bytes())
+        tampered_notice = tampered_root / notice
+        tampered_notice.parent.mkdir(parents=True)
+        tampered_notice.write_text("tampered licence text", encoding="utf-8")
+        with patch.object(artifacts, "ROOT", tampered_root), \
+                patch.object(artifacts, "validate_exiftool_inventory"), \
+                patch.object(artifacts, "validate_windows_build"), \
+                self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
+            artifacts.windows_exiftool_members(work)
+
+        entries[notice] = "0" * 64
+        record.write_text(json.dumps({"members": entries}), encoding="utf-8")
+        with patch.object(artifacts, "validate_exiftool_inventory"), \
+                patch.object(artifacts, "validate_windows_build"), \
+                self.assertRaisesRegex(ValueError, "Duplicate Windows ExifTool package notice"):
+            artifacts.windows_exiftool_members(work)
 
     def test_headers_source_is_a_separate_required_windows_input(self):
         self.assertEqual(windows_runtime.SOURCE_PACKAGES["headers"], "msys2-headers")
