@@ -71,12 +71,18 @@ class ArchiveTests(unittest.TestCase):
 
     def test_pinned_exiftool_mirror_and_windows_runtime_packages(self):
         exiftool = artifacts.SOURCES["exiftool"]
-        self.assertEqual(exiftool["version"], "13.64")
+        self.assertEqual(exiftool["version"], "13.68")
         self.assertEqual(exiftool["sha256"],
-                         "dcb9f6be1f6705ee826a92d1522e3fec1d0b3749cdc061b03c46873d5fe204fc")
+                         "5924f8d1c12f1ac2327eaa0fc59516506d3ae14fdaf5e691b025a0946c2453ef")
         self.assertEqual(exiftool["url"],
-                         "https://github.com/randomcontainers/exiftool/releases/download/v13.64/"
-                         "Image-ExifTool-13.64.tar.gz")
+                         "https://www.cpan.org/authors/id/E/EX/EXIFTOOL/"
+                         "Image-ExifTool-13.68.tar.gz")
+        self.assertEqual(exiftool["file"], "Image-ExifTool-13.68.tar.gz")
+        self.assertEqual(exiftool["directory"], "Image-ExifTool-13.68")
+        lgpl = artifacts.ROOT / "licenses/ffmpeg/COPYING.LGPLv2.1"
+        self.assertEqual(sha256(lgpl),
+                         "246041b6ecf9bc32d718a62c57877c78b5eb397b6467e74ed7ae2626ab189c30")
+        self.assertIn("licenses/ffmpeg/COPYING.LGPLv2.1", artifacts.EXIFTOOL_REQUIRED)
 
         provision = (artifacts.ROOT / "scripts/provision-windows-runtime.sh").read_text(encoding="utf-8")
         expected = {
@@ -151,7 +157,7 @@ class ArchiveTests(unittest.TestCase):
 
     def test_windows_exiftool_has_its_own_zip(self):
         windows = provisioning("windows-x64", "r1")
-        self.assertEqual(windows["exiftool"]["asset"], "casamemo-exiftool-13.64-windows-x64-r1.zip")
+        self.assertEqual(windows["exiftool"]["asset"], "casamemo-exiftool-13.68-windows-x64-r1.zip")
         self.assertEqual(windows["exiftool"]["checksumTarget"], "archive")
         self.assertIsNone(windows["ffprobe"])
 
@@ -295,6 +301,8 @@ class ArchiveTests(unittest.TestCase):
     def test_source_companion_checks_exact_recipe_patch_and_crt_and_headers_notice_bytes(self):
         patches = {f"recipe/{name}": (artifacts.ROOT / name).read_bytes()
                    for name in artifacts.SOURCES["ffmpeg"]["patches"]}
+        lgpl = {"licenses/ffmpeg/COPYING.LGPLv2.1":
+                (artifacts.ROOT / "licenses/ffmpeg/COPYING.LGPLv2.1").read_bytes()}
         locked = {**artifacts.SOURCES}
         names = set()
         for package in ("msys2-crt", "msys2-headers"):
@@ -304,7 +312,7 @@ class ArchiveTests(unittest.TestCase):
             locked[package] = {**artifacts.SOURCES[package], "noticeSha256": notice_hashes}
         notices = {f"{directory}/{name}": name.encode()
                    for name in names for directory in ("build/windows-notices", "licenses/msys2")}
-        members = {**patches, **notices}
+        members = {**patches, **lgpl, **notices}
         for i, changed in enumerate((None, *members)):
             archive = self.work / f"companion-{i}.zip"
             with ZipFile(archive, "w") as z:
@@ -313,6 +321,30 @@ class ArchiveTests(unittest.TestCase):
             with self.subTest(changed=changed), patch.object(artifacts, "SOURCES", locked), ZipFile(archive) as z:
                 if changed is None:
                     artifacts.verify_recipe_inputs(z, windows=True)
+                else:
+                    with self.assertRaisesRegex(ValueError, "differs from the source lock"):
+                        artifacts.verify_recipe_inputs(z, windows=True)
+
+    def test_ffmpeg_lgpl_notice_rejects_missing_tampered_or_incorrect_text(self):
+        member = "licenses/ffmpeg/COPYING.LGPLv2.1"
+        expected = artifacts.SOURCES["ffmpeg"]["noticeSha256"]["COPYING.LGPLv2.1"]
+        exact = (artifacts.ROOT / member).read_bytes()
+        self.assertEqual(hashlib.sha256(exact).hexdigest(), expected)
+        patch_members = {
+            f"recipe/{name}": (artifacts.ROOT / name).read_bytes()
+            for name in artifacts.SOURCES["ffmpeg"]["patches"]
+        }
+        for i, data in enumerate((None, exact + b"\n", b"incorrect licence text")):
+            archive = self.work / f"lgpl-{i}.zip"
+            with ZipFile(archive, "w") as z:
+                for name, bytes_data in patch_members.items():
+                    z.writestr(name, bytes_data)
+                if data is not None:
+                    z.writestr(member, data)
+            with ZipFile(archive) as z:
+                if i == 0:
+                    with self.assertRaisesRegex(ValueError, "Missing required FFmpeg LGPL notice"):
+                        artifacts.verify_recipe_inputs(z, windows=True)
                 else:
                     with self.assertRaisesRegex(ValueError, "differs from the source lock"):
                         artifacts.verify_recipe_inputs(z, windows=True)

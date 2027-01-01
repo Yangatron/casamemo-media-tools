@@ -53,6 +53,7 @@ NOTICE_FILES = {
     "licenses/perl-findfile/README", "licenses/perl-findfile/META.yml",
     "licenses/perl-win32-api/README", "licenses/perl-win32-api/META.json",
     "licenses/zlib/LICENSE", "licenses/perl-zlib/README", "licenses/perl/bzip2-LICENSE",
+    "licenses/ffmpeg/COPYING.LGPLv2.1",
     *(f"licenses/msys2/{name}" for name in WINDOWS_NOTICES),
 }
 BUILT_XS = {

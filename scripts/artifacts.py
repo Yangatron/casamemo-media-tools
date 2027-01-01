@@ -30,11 +30,13 @@ THIRD_PARTY_NOTICE = "licenses/THIRD_PARTY_NOTICES.md"
 EXIFTOOL_PACKAGE_NOTICES = {
     THIRD_PARTY_NOTICE: "THIRD_PARTY_NOTICES.md",
     "licenses/perl/Third-Party.txt": "licenses/Perl-Third-Party.txt",
+    "licenses/ffmpeg/COPYING.LGPLv2.1": "licenses/ffmpeg/COPYING.LGPLv2.1",
 }
 RECIPE_PATHS = (
     ".gitattributes", ".github/workflows/build.yml", ".gitignore", "AGENTS.md",
     "LICENSE", "README.md", "THIRD_PARTY_NOTICES.md", "docs/RELEASING.md",
     "docs/SECURITY.md", "licenses/ExifTool-Artistic.txt",
+    "licenses/ffmpeg/COPYING.LGPLv2.1",
     "licenses/Perl-Third-Party.txt", "sources.json",
     *SOURCES["ffmpeg"]["patches"],
     "scripts/artifacts.py", "scripts/build.sh", "scripts/build-windows-perl.sh",
@@ -425,7 +427,11 @@ def verify_windows_exiftool(path, sources):
             if archive.read(name) != sources.read(name):
                 raise ValueError(f"Windows ExifTool and source records differ: {name}")
         for name, path in EXIFTOOL_PACKAGE_NOTICES.items():
-            if archive.read(name) != sources.read(f"recipe/{path}"):
+            if name in notice_names():
+                expected = sources.read(name)
+            else:
+                expected = sources.read(f"recipe/{path}")
+            if archive.read(name) != expected:
                 raise ValueError(f"Windows ExifTool notice differs from the packaged recipe: {name}")
 
 
@@ -433,6 +439,14 @@ def verify_recipe_inputs(archive, windows):
     for name, expected in SOURCES["ffmpeg"]["patches"].items():
         if hashlib.sha256(archive.read(f"recipe/{name}")).hexdigest() != expected:
             raise ValueError(f"FFmpeg patch differs from the source lock: {name}")
+    for name, expected in SOURCES["ffmpeg"]["noticeSha256"].items():
+        member = f"licenses/ffmpeg/{name}"
+        try:
+            notice = archive.read(member)
+        except KeyError as error:
+            raise ValueError(f"Missing required FFmpeg LGPL notice: {member}") from error
+        if hashlib.sha256(notice).hexdigest() != expected:
+            raise ValueError(f"FFmpeg LGPL notice differs from the source lock: {member}")
     if windows:
         for package in NOTICE_PACKAGES:
             for name, expected in SOURCES[SOURCE_PACKAGES[package]]["noticeSha256"].items():
