@@ -130,8 +130,8 @@ together with the immutable source companion and associated runtime archives.
 | --- | --- |
 | `casamemo-ffmpeg-9.1-<platform>-r1.zip` | FFmpeg under `bin/`, build records and licence notices. The Windows ZIP also contains FFprobe. |
 | `casamemo-ffprobe-9.1-<macos-platform>-r1.zip` | FFprobe under `bin/`, with the matching FFmpeg version, records and notices |
-| `casamemo-exiftool-13.64-<macos-platform>-r1.tar.gz` | The byte-identical upstream ExifTool source distribution, including its `lib/` tree and licence |
-| `casamemo-exiftool-13.64-windows-x64-r1.zip` | `exiftool.exe` with sibling `exiftool_files/`, runtime inventory, PE imports and licence notices |
+| `casamemo-exiftool-13.68-<macos-platform>-r1.tar.gz` | The byte-identical upstream ExifTool source distribution, including its `lib/` tree and licence |
+| `casamemo-exiftool-13.68-windows-x64-r1.zip` | `exiftool.exe` with sibling `exiftool_files/`, runtime inventory, PE imports and licence notices |
 | `casamemo-sources-<platform>-r1.zip` | Pinned source archives, build records, licence texts and the build recipe |
 | `artifacts.json` and `SHA256SUMS` | Artifact hashes, sizes, package roles and provisioning information |
 

@@ -6,6 +6,9 @@
     "sha256": "1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433",
     "directory": "ffmpeg-9.1",
     "notices": ["COPYING.LGPLv2.1", "LICENSE.md", "CREDITS"],
+    "noticeSha256": {
+      "COPYING.LGPLv2.1": "246041b6ecf9bc32d718a62c57877c78b5eb397b6467e74ed7ae2626ab189c30"
+    },
     "patches": {
       "patches/ffmpeg-9.1-raw-zero-seek.patch": "d40991e9262fbfb50f9b5caabcd8621aad838539844fdb25958387949b6f3912"
     }
@@ -43,11 +46,11 @@
     "notices": ["COPYING"]
   },
   "exiftool": {
-    "version": "13.64",
-    "file": "Image-ExifTool-13.64.tar.gz",
-    "url": "https://github.com/randomcontainers/exiftool/releases/download/v13.64/Image-ExifTool-13.64.tar.gz",
-    "sha256": "dcb9f6be1f6705ee826a92d1522e3fec1d0b3749cdc061b03c46873d5fe204fc",
-    "directory": "Image-ExifTool-13.64",
+    "version": "13.68",
+    "file": "Image-ExifTool-13.68.tar.gz",
+    "url": "https://www.cpan.org/authors/id/E/EX/EXIFTOOL/Image-ExifTool-13.68.tar.gz",
+    "sha256": "5924f8d1c12f1ac2327eaa0fc59516506d3ae14fdaf5e691b025a0946c2453ef",
+    "directory": "Image-ExifTool-13.68",
     "notices": ["README"]
   },
   "perl-brotli": {

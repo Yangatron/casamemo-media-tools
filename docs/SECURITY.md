@@ -9,6 +9,47 @@ The downloaded FFmpeg 9.1 release passed verification of its detached OpenPGP si
 `FCF986EA15E6E293A5644F10B4322F04D67658D8`. The dav1d archive also matched the
 [VideoLAN publisher SHA-256](https://downloads.videolan.org/pub/videolan/dav1d/1.5.5/dav1d-1.5.5.tar.xz.sha256).
 
+### CVE-2026-150003
+
+The NVD record identifies a NULL pointer dereference in `libswscale/cms.c`
+`gamut_from_colorspace()` affecting FFmpeg 8.0 through 9.1. The pinned 9.1
+source contains the reported implementation. It is compiled with the
+enabled `scale` filter and libswscale path. The exact triggering AV1 or
+other media conditions published elsewhere could not be reconstructed
+authoritatively from the local 9.1 source and available CVE text, so this
+record does not claim a CasaMemo media trigger or a standalone exclusion.
+No safe upstream fix with a verified source commit and regression evidence
+was available locally, and no backport is recorded. The standalone
+FFmpeg/FFprobe distribution remains an unresolved advisory release blocker
+pending independent review and fresh upstream fix evidence.
+
+### CVE-2026-150646
+
+The NVD and CNA record identifies a libswscale heap out-of-bounds read
+when caller-controlled bicubic scaler parameters reach extreme values.
+The pinned 9.1 source exposes `SWS_BICUBIC` parameters through
+`sws_getContext()` and the `scale` filter. The build enables the scale
+filter and libswscale, with local-file/pipe protocols and normal FFmpeg
+process isolation. Media-file input is separate from caller-supplied scaler
+arguments: this finding cannot be characterized as reachable or unreachable
+from CasaMemo's application arguments without the application-side call
+evidence and independent parameter validation.
+
+A 2026-12-12 upstream proposal, PR 26813/issue 26809, contains a candidate
+scaler validation and LUT-bounding patch (`d8f8d182b8bb5d000f51b9263b2a00f43092af6d`
+was the first commit in the published patch series). It was not merged into
+the pinned 9.1 source or independently reviewed and tested here. This recipe
+does not backport it, assert reachability or non-reachability, or accept the
+residual standalone distribution risk. Reassess only with an exact fixed
+source revision, licence, applicability, regression evidence and release
+patch inventory.
+
+References:
+[NVD CVE-2026-150003](https://nvd.nist.gov/vuln/detail/CVE-2026-150003),
+[NVD CVE-2026-150646](https://nvd.nist.gov/vuln/detail/CVE-2026-150646),
+[CVE.org record](https://www.cve.org/CVERecord?id=2026-150646),
+[upstream proposal](https://code.ffmpeg.org/FFmpeg/FFmpeg/pulls/26813).
+
 The 9.1 release source contains the TIFF Deflate length check for CVE-2026-70631 and the native WebP alpha length check for CVE-2026-125098. It also contains the EXIF parsing budget for CVE-2026-125180. Review used [FFmpeg security records](https://ffmpeg.org/security.html), the [WebP fix](https://github.com/FFmpeg/FFmpeg/commit/92b318e0b33623720d9f128ad7bc5fa8277c34f7) and [EXIF fix](https://github.com/FFmpeg/FFmpeg/commit/30fff47764e59f02ac7868bb832ed51a88f949fd). The pinned libwebp source postdates its [CVE-2023-4863 fix](https://github.com/webmproject/libwebp/releases/tag/v1.3.2). zlib 1.4 contains the upstream [November 2026 fixes](https://github.com/madler/zlib/releases/tag/v1.4).
 
 The FFmpeg CLI keeps only file and pipe protocols. Its enabled demuxers exclude playlists and network-based input. The application remains responsible for safe input paths, time and resource bounds and safe process invocation. Run all release checks against the files that will actually be distributed.
@@ -79,7 +120,24 @@ binary uploads and finalization remain blocked under the ExifTool gate below.
 
 ## Windows ExifTool
 
-The native Windows build keeps ExifTool 13.64 and builds its Perl runtime and
+### CVE-2026-151084
+
+The NVD/CNA record identifies ExifTool versions 13.20 through before 13.68
+as affected. The recipe moves the shared macOS and Windows ExifTool source pin
+to 13.68, the upstream production release dated 2026-12-10 whose release
+history explicitly records a security update. The official CPAN author archive
+is pinned at SHA-256
+`5924f8d1c12f1ac2327eaa0fc59516506d3ae14fdaf5e691b025a0946c2453ef`.
+CPAN CHECKSUMS and the project SourceForge copy provide source provenance
+checks but do not replace local byte verification. macOS retains the exact
+upstream TAR.GZ; Windows continues to build from the same source with the
+patched Perl/XS recipe.
+
+The 13.68 archive and native runtimes remain pending source extraction,
+native macOS/Windows runtime verification and independent review until
+fresh CI and isolated local checks are available.
+
+The native Windows build keeps ExifTool 13.68 and builds its Perl runtime and
 XS modules with the pinned Windows UCRT64 toolchain. The vendor Windows ExifTool
 package is excluded. The runtime uses the existing `exiftool.exe` and sibling
 `exiftool_files` layout. The launcher passes UTF-8 arguments, clears external

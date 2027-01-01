@@ -9,9 +9,9 @@ MIT applies to the independently authored repository material. Upstream programs
 | zlib | 1.4 | zlib licence. PNG and Deflate-compressed TIFF decoding and encoding support. |
 | Little CMS | 2.20 | MIT. ICC profile detection and generation. |
 | dav1d | 1.5.5 | BSD 2-Clause. Software AV1 decoding for AVIF and video. |
-| ExifTool for macOS | 13.64 | Distributed under Perl's Artistic License option. Copyright 2003–2026 Phil Harvey. The original archive ships the upstream notice in README and the complete module source. The source companion includes the [Perl Artistic License text](licenses/ExifTool-Artistic.txt) from [Perl v5.42.3](https://github.com/Perl/perl5/blob/v5.42.3/Artistic). macOS provides the Perl interpreter and its OS modules. |
-| Windows ExifTool source | 13.64 | Perl Artistic License option. The Windows candidate uses a separately compiled launcher with the pinned upstream scripts and modules. |
-| ExifTool geolocation database | Bundled with 13.64 | Based on the [GeoNames gazetteer data](https://www.geonames.org/export/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Phil Harvey filters and reformats the data for ExifTool. CasaMemo redistributes the resulting `Geolocation.dat` unmodified. [ExifTool database documentation](https://exiftool.org/geolocation.html). |
+| ExifTool for macOS | 13.68 | Distributed under Perl's Artistic License option. Copyright 2003–2026 Phil Harvey. The original archive ships the upstream notice in README and the complete module source. The source companion includes the [Perl Artistic License text](licenses/ExifTool-Artistic.txt) from [Perl v5.42.3](https://github.com/Perl/perl5/blob/v5.42.3/Artistic). macOS provides the Perl interpreter and its OS modules. |
+| Windows ExifTool source | 13.68 | Perl Artistic License option. The Windows candidate uses a separately compiled launcher with the pinned upstream scripts and modules. |
+| ExifTool geolocation database | Bundled with 13.68 | Based on the [GeoNames gazetteer data](https://www.geonames.org/export/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Phil Harvey filters and reformats the data for ExifTool. CasaMemo redistributes the resulting `Geolocation.dat` unmodified. [ExifTool database documentation](https://exiftool.org/geolocation.html). |
 | CasaMemo native Perl runtime | 5.44.0, UCRT64 r1 | Perl 5.44.0 under its Artistic License or GPL terms. The source companion retains the exact MSYS2 5.44.0-3 recipe, Perl archive and ordered security patches. The Windows ExifTool ZIP carries embedded bzip2 1.0.8 and supplemental notices at `licenses/perl/Third-Party.txt`. |
 | Windows Perl XS modules | IO::Compress::Brotli 0.023, Win32::FindFile 0.15, Win32::API 0.84, Compress::Raw::Zlib 2.222 | Perl terms. Brotli 1.2.1 uses the MIT License and zlib 1.4 uses the zlib licence. The package carries the module and embedded component notices. |
 | MSYS2 Windows runtime objects in FFmpeg and FFprobe | GCC 16.2.0-7, MinGW-w64 14.0.0.r598.ge3d18511f-1, default manifest 20260815-1 | GCC Runtime Library Exception where applicable, MinGW-w64 CRT terms including ZPL 2.1, winpthreads copyright and permission notices, and public domain default manifest. The source companion includes the pinned MSYS2 source packages and linker object inventory. |
@@ -29,6 +29,11 @@ include the original `ddk-readme.txt` acknowledging ReactOS as the origin of
 the optional DDK headers. Preserve this notice and the header source while
 the applicability of those header-specific terms to the distributed binary
 code is reviewed.
+
+The complete LGPL 2.1 text from the pinned FFmpeg 9.1 source is included at
+`licenses/ffmpeg/COPYING.LGPLv2.1` in the FFmpeg and Windows ExifTool runtime
+ZIPs and in the matching source companion. Its exact pinned bytes have
+SHA-256 `246041b6ecf9bc32d718a62c57877c78b5eb397b6467e74ed7ae2626ab189c30`.
 
 CasaMemo first made the raw zero-seek change to FFmpeg's `fftools/ffmpeg_demux.c`
 on 2026-11-28. The patch marks the changed file and is pinned in the source

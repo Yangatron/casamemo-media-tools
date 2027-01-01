@@ -71,12 +71,19 @@ class ArchiveTests(unittest.TestCase):
 
     def test_pinned_exiftool_mirror_and_windows_runtime_packages(self):
         exiftool = artifacts.SOURCES["exiftool"]
-        self.assertEqual(exiftool["version"], "13.64")
+        self.assertEqual(exiftool["version"], "13.68")
         self.assertEqual(exiftool["sha256"],
-                         "dcb9f6be1f6705ee826a92d1522e3fec1d0b3749cdc061b03c46873d5fe204fc")
+                         "5924f8d1c12f1ac2327eaa0fc59516506d3ae14fdaf5e691b025a0946c2453ef")
         self.assertEqual(exiftool["url"],
-                         "https://github.com/randomcontainers/exiftool/releases/download/v13.64/"
-                         "Image-ExifTool-13.64.tar.gz")
+                         "https://www.cpan.org/authors/id/E/EX/EXIFTOOL/"
+                         "Image-ExifTool-13.68.tar.gz")
+        self.assertEqual(exiftool["file"], "Image-ExifTool-13.68.tar.gz")
+        self.assertEqual(exiftool["directory"], "Image-ExifTool-13.68")
+        lgpl = artifacts.ROOT / "licenses/ffmpeg/COPYING.LGPLv2.1"
+        self.assertEqual(sha256(lgpl),
+                         "246041b6ecf9bc32d718a62c57877c78b5eb397b6467e74ed7ae2626ab189c30")
+        self.assertIn("licenses/ffmpeg/COPYING.LGPLv2.1",
+                      artifacts.EXIFTOOL_PACKAGE_NOTICES)
 
         provision = (artifacts.ROOT / "scripts/provision-windows-runtime.sh").read_text(encoding="utf-8")
         expected = {
@@ -151,9 +158,146 @@ class ArchiveTests(unittest.TestCase):
 
     def test_windows_exiftool_has_its_own_zip(self):
         windows = provisioning("windows-x64", "r1")
-        self.assertEqual(windows["exiftool"]["asset"], "casamemo-exiftool-13.64-windows-x64-r1.zip")
+        self.assertEqual(windows["exiftool"]["asset"], "casamemo-exiftool-13.68-windows-x64-r1.zip")
         self.assertEqual(windows["exiftool"]["checksumTarget"], "archive")
         self.assertIsNone(windows["ffprobe"])
+
+    def representative_native_exiftool_fixture(self):
+        work = self.work / "real-native-work"
+        exiftool = work / "exiftool"
+        exiftool.mkdir(parents=True)
+        native_names = (
+            "exiftool.exe",
+            "exiftool_files/perl544.dll",
+            "exiftool_files/libgcc_s_seh-1.dll",
+            "exiftool_files/libstdc++-6.dll",
+            "exiftool_files/libwinpthread-1.dll",
+            "exiftool_files/exiftool.pl",
+            "exiftool_files/lib/Image/ExifTool.pm",
+            "exiftool_files/lib/Image/ExifTool/Geolocation.dat",
+            "exiftool_files/lib/File/RandomAccess.pm",
+            "exiftool_files/lib/Win32API/File/cFile.pc",
+            "exiftool_files/lib/auto/Compress/Raw/Bzip2/Bzip2.dll",
+            "exiftool_files/lib/auto/Compress/Raw/Zlib/Zlib.dll",
+            "exiftool_files/lib/auto/Cwd/Cwd.dll",
+            "exiftool_files/lib/auto/Digest/MD5/MD5.dll",
+            "exiftool_files/lib/auto/Digest/SHA/SHA.dll",
+            "exiftool_files/lib/auto/Encode/Byte/Byte.dll",
+            "exiftool_files/lib/auto/Encode/CN/CN.dll",
+            "exiftool_files/lib/auto/Encode/EBCDIC/EBCDIC.dll",
+            "exiftool_files/lib/auto/Encode/Encode.dll",
+            "exiftool_files/lib/auto/Encode/JP/JP.dll",
+            "exiftool_files/lib/auto/Encode/KR/KR.dll",
+            "exiftool_files/lib/auto/Encode/Symbol/Symbol.dll",
+            "exiftool_files/lib/auto/Encode/TW/TW.dll",
+            "exiftool_files/lib/auto/Encode/Unicode/Unicode.dll",
+            "exiftool_files/lib/auto/Fcntl/Fcntl.dll",
+            "exiftool_files/lib/auto/File/DosGlob/DosGlob.dll",
+            "exiftool_files/lib/auto/File/Glob/Glob.dll",
+            "exiftool_files/lib/auto/IO/Compress/Brotli/Brotli.dll",
+            "exiftool_files/lib/auto/IO/IO.dll",
+            "exiftool_files/lib/auto/List/Util/Util.dll",
+            "exiftool_files/lib/auto/MIME/Base64/Base64.dll",
+            "exiftool_files/lib/auto/POSIX/POSIX.dll",
+            "exiftool_files/lib/auto/Time/HiRes/HiRes.dll",
+            "exiftool_files/lib/auto/Time/Piece/Piece.dll",
+            "exiftool_files/lib/auto/Win32/API/API.dll",
+            "exiftool_files/lib/auto/Win32/API/Callback/Callback.dll",
+            "exiftool_files/lib/auto/Win32/FindFile/FindFile.dll",
+            "exiftool_files/lib/auto/Win32/Win32.dll",
+            "exiftool_files/lib/auto/Win32API/File/File.dll",
+            "licenses/exiftool/Artistic",
+            "licenses/exiftool/README",
+            "licenses/msys2/COPYING.MinGW-w64-CRT-ZPL-2.1.txt",
+            "licenses/msys2/COPYING.MinGW-w64-runtime.txt",
+            "licenses/msys2/COPYING.MinGW-w64.txt",
+            "licenses/msys2/COPYING.RUNTIME",
+            "licenses/msys2/COPYING.winpthreads",
+            "licenses/msys2/COPYING3",
+            "licenses/msys2/ddk-readme.txt",
+            "licenses/perl-brotli/README",
+            "licenses/perl-brotli/brotli/LICENSE",
+            "licenses/perl-findfile/META.yml",
+            "licenses/perl-findfile/README",
+            "licenses/perl-win32-api/META.json",
+            "licenses/perl-win32-api/README",
+            "licenses/perl-zlib/README",
+            "licenses/perl/Artistic",
+            "licenses/perl/Copying",
+            "licenses/perl/Readme",
+            "licenses/perl/bzip2-LICENSE",
+            "licenses/zlib/LICENSE",
+        )
+        entries = {}
+        for name in native_names:
+            path = exiftool / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"synthetic native fixture")
+            entries[name] = sha256(path)
+        record = exiftool / artifacts.RUNTIME_BUILD
+        record.parent.mkdir(parents=True)
+        record.write_text(json.dumps({"members": entries}), encoding="utf-8")
+        return work, entries, record
+
+    def test_windows_exiftool_package_assembles_lgpl_exactly_once(self):
+        work, entries, record = self.representative_native_exiftool_fixture()
+        with patch.object(artifacts, "validate_windows_build"):
+            members = artifacts.windows_exiftool_members(work)
+
+        package = self.work / "exiftool.zip"
+        archive_zip(package, members)
+        with ZipFile(package) as archive:
+            notice = "licenses/ffmpeg/COPYING.LGPLv2.1"
+            self.assertEqual(archive.namelist().count(notice), 1)
+            self.assertEqual(hashlib.sha256(archive.read(notice)).hexdigest(),
+                             "246041b6ecf9bc32d718a62c57877c78b5eb397b6467e74ed7ae2626ab189c30")
+        verify_zip(package)
+
+    def test_windows_exiftool_package_rejects_missing_tampered_duplicate_lgpl(self):
+        work, entries, record = self.representative_native_exiftool_fixture()
+        notice = "licenses/ffmpeg/COPYING.LGPLv2.1"
+
+        missing_native = dict(entries)
+        missing_native.pop("exiftool_files/lib/auto/Win32/Win32.dll")
+        record.write_text(json.dumps({"members": missing_native}), encoding="utf-8")
+        with patch.object(artifacts, "validate_windows_build"), \
+                self.assertRaisesRegex(
+                    ValueError,
+                    "missing: exiftool_files/lib/auto/Win32/Win32.dll"):
+            artifacts.windows_exiftool_members(work)
+
+        record.write_text(json.dumps({"members": entries}), encoding="utf-8")
+        missing_root = self.work / "missing-root"
+        missing_root.mkdir()
+        for name, path in artifacts.EXIFTOOL_PACKAGE_NOTICES.items():
+            if name != notice:
+                destination = missing_root / path
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_bytes((artifacts.ROOT / path).read_bytes())
+        with patch.object(artifacts, "ROOT", missing_root), \
+                patch.object(artifacts, "validate_windows_build"), \
+                self.assertRaisesRegex(ValueError, "Missing required archive input"):
+            artifacts.windows_exiftool_members(work)
+
+        tampered_root = self.work / "tampered-root"
+        for name, path in artifacts.EXIFTOOL_PACKAGE_NOTICES.items():
+            if name != notice:
+                destination = tampered_root / path
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_bytes((artifacts.ROOT / path).read_bytes())
+        tampered_notice = tampered_root / notice
+        tampered_notice.parent.mkdir(parents=True)
+        tampered_notice.write_text("tampered licence text", encoding="utf-8")
+        with patch.object(artifacts, "ROOT", tampered_root), \
+                patch.object(artifacts, "validate_windows_build"), \
+                self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
+            artifacts.windows_exiftool_members(work)
+
+        duplicate_entries = {**entries, notice: "0" * 64}
+        record.write_text(json.dumps({"members": duplicate_entries}), encoding="utf-8")
+        with patch.object(artifacts, "validate_windows_build"), \
+                self.assertRaisesRegex(ValueError, "Unexpected Windows ExifTool member"):
+            artifacts.windows_exiftool_members(work)
 
     def test_headers_source_is_a_separate_required_windows_input(self):
         self.assertEqual(windows_runtime.SOURCE_PACKAGES["headers"], "msys2-headers")
@@ -295,6 +439,10 @@ class ArchiveTests(unittest.TestCase):
     def test_source_companion_checks_exact_recipe_patch_and_crt_and_headers_notice_bytes(self):
         patches = {f"recipe/{name}": (artifacts.ROOT / name).read_bytes()
                    for name in artifacts.SOURCES["ffmpeg"]["patches"]}
+        lgpl = {"licenses/ffmpeg/COPYING.LGPLv2.1":
+                (artifacts.ROOT / "licenses/ffmpeg/COPYING.LGPLv2.1").read_bytes()}
+        recipe_lgpl = {"recipe/licenses/ffmpeg/COPYING.LGPLv2.1":
+                       (artifacts.ROOT / "licenses/ffmpeg/COPYING.LGPLv2.1").read_bytes()}
         locked = {**artifacts.SOURCES}
         names = set()
         for package in ("msys2-crt", "msys2-headers"):
@@ -304,7 +452,7 @@ class ArchiveTests(unittest.TestCase):
             locked[package] = {**artifacts.SOURCES[package], "noticeSha256": notice_hashes}
         notices = {f"{directory}/{name}": name.encode()
                    for name in names for directory in ("build/windows-notices", "licenses/msys2")}
-        members = {**patches, **notices}
+        members = {**patches, **lgpl, **recipe_lgpl, **notices}
         for i, changed in enumerate((None, *members)):
             archive = self.work / f"companion-{i}.zip"
             with ZipFile(archive, "w") as z:
@@ -316,6 +464,43 @@ class ArchiveTests(unittest.TestCase):
                 else:
                     with self.assertRaisesRegex(ValueError, "differs from the source lock"):
                         artifacts.verify_recipe_inputs(z, windows=True)
+
+    def test_ffmpeg_lgpl_notice_rejects_missing_tampered_or_incorrect_text(self):
+        source_member = "licenses/ffmpeg/COPYING.LGPLv2.1"
+        recipe_member = f"recipe/{source_member}"
+        expected = artifacts.SOURCES["ffmpeg"]["noticeSha256"]["COPYING.LGPLv2.1"]
+        exact = (artifacts.ROOT / source_member).read_bytes()
+        self.assertEqual(hashlib.sha256(exact).hexdigest(), expected)
+        patch_members = {
+            f"recipe/{name}": (artifacts.ROOT / name).read_bytes()
+            for name in artifacts.SOURCES["ffmpeg"]["patches"]
+        }
+        valid = {**patch_members,
+                 source_member: exact,
+                 recipe_member: exact}
+        for member in (source_member, recipe_member):
+            for windows in (False, True):
+                with self.subTest(path=member, case="missing", windows=windows):
+                    archive = self.work / f"{member.replace('/', '-')}-missing-{windows}.zip"
+                    with ZipFile(archive, "w") as z:
+                        for name, bytes_data in valid.items():
+                            if name != member:
+                                z.writestr(name, bytes_data)
+                    with ZipFile(archive) as z:
+                        diagnostic = "Missing required FFmpeg LGPL"
+                        with self.assertRaisesRegex(ValueError, diagnostic):
+                            artifacts.verify_recipe_inputs(z, windows=windows)
+
+                for case, data in (("tampered", exact + b"\n"),
+                                   ("wrong-text", b"incorrect licence text")):
+                    with self.subTest(path=member, case=case, windows=windows):
+                        archive = self.work / f"{member.replace('/', '-')}-{case}-{windows}.zip"
+                        with ZipFile(archive, "w") as z:
+                            for name, bytes_data in valid.items():
+                                z.writestr(name, data if name == member else bytes_data)
+                        with ZipFile(archive) as z:
+                            with self.assertRaisesRegex(ValueError, "differs from the source lock"):
+                                artifacts.verify_recipe_inputs(z, windows=windows)
 
     def test_installed_headers_notices_are_checked_before_staging(self):
         prefix = self.work / "ucrt64"

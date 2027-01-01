@@ -17,6 +17,27 @@ CI continues to build and test all three platforms. Binary candidate uploads are
 
 ## CasaMemo 1.2.2 release record
 
+### Security remediation recipe and r5 preparation
+
+The current main recipe pins ExifTool 13.68 from the official CPAN author
+archive. The pinned archive is 8,044,122 bytes and has SHA-256
+`5924f8d1c12f1ac2327eaa0fc59516506d3ae14fdaf5e691b025a0946c2453ef`.
+CPAN CHECKSUMS and the production-release MetaCPAN record independently
+identify that archive. The exact local archive bytes must be reverified
+before extraction and build use.
+
+The r5 revision is not generated or approved by this recipe change. r5 will
+require separate current-head CI, independent review and fresh isolated
+native outputs. r4 private/historical bytes and source records remain
+unchanged.
+
+CVE-2026-151084 is remediated in the ExifTool recipe only after 13.68 source
+verification. CVE-2026-150003 and CVE-2026-150646 remain unresolved FFmpeg
+release blockers because no verified fixed FFmpeg 9.1 source revision or
+safe narrowly scoped regression-tested backport is recorded. CVE-2026-137076
+retains only the separately reviewed CasaMemo process-isolation acceptance;
+it does not cover these new advisories or independent redistributors.
+
 ### Owner-approved QA deferrals
 
 The owner deferred the following environments for 1.2.2 only. All remain untested for the release.
