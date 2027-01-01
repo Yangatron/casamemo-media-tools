@@ -471,6 +471,13 @@ def verify_recipe_inputs(archive, windows):
             raise ValueError(f"Missing required FFmpeg LGPL notice: {member}") from error
         if hashlib.sha256(notice).hexdigest() != expected:
             raise ValueError(f"FFmpeg LGPL notice differs from the source lock: {member}")
+        recipe_member = f"recipe/{member}"
+        try:
+            recipe_notice = archive.read(recipe_member)
+        except KeyError as error:
+            raise ValueError(f"Missing required FFmpeg LGPL recipe copy: {recipe_member}") from error
+        if hashlib.sha256(recipe_notice).hexdigest() != expected:
+            raise ValueError(f"FFmpeg LGPL recipe copy differs from the source lock: {recipe_member}")
     if windows:
         for package in NOTICE_PACKAGES:
             for name, expected in SOURCES[SOURCE_PACKAGES[package]]["noticeSha256"].items():
